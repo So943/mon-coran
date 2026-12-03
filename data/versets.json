@@ -1,0 +1,269 @@
+{
+ "source": "Traduction française de Muhammad Hamidullah (édition fr.hamidullah d'api.alquran.cloud, téléchargée le 02/12/2026). Texte arabe lu dans quran.json. Choix des versets par Claude.",
+ "verses": [
+  {
+   "s": 1,
+   "a": 2,
+   "b": 4,
+   "fr": "Louange à Allah, Seigneur de l'univers. Le Tout Miséricordieux, le Très Miséricordieux, Maître du Jour de la rétribution."
+  },
+  {
+   "s": 1,
+   "a": 5,
+   "b": 5,
+   "fr": "C'est Toi [Seul] que nous adorons, et c'est Toi [Seul] dont nous implorons secours."
+  },
+  {
+   "s": 67,
+   "a": 1,
+   "b": 1,
+   "fr": "Béni soit celui dans la main de qui est la royauté, et Il est Omnipotent."
+  },
+  {
+   "s": 67,
+   "a": 2,
+   "b": 2,
+   "fr": "Celui qui a créé la mort et la vie afin de vous éprouver (et de savoir) qui de vous est le meilleur en œuvre, et c'est Lui le Puissant, le Pardonneur."
+  },
+  {
+   "s": 67,
+   "a": 14,
+   "b": 14,
+   "fr": "Ne connaît-Il pas ce qu'Il a créé alors que c'est Lui le Compatissant, le Parfaitement Connaisseur."
+  },
+  {
+   "s": 67,
+   "a": 15,
+   "b": 15,
+   "fr": "C'est Lui qui vous a soumis la terre: parcourez donc ses grandes étendues. Mangez de ce qu'Il vous fournit. Vers Lui est la Résurrection."
+  },
+  {
+   "s": 67,
+   "a": 19,
+   "b": 19,
+   "fr": "N'ont-ils pas vu les oiseaux au-dessus d'eux, déployant et repliant leurs ailes tour à tour? Seul le Tout Miséricordieux les soutient. Car Il est sur toute chose, Clairvoyant."
+  },
+  {
+   "s": 78,
+   "a": 8,
+   "b": 11,
+   "fr": "Nous vous avons créés en couples, et désigné votre sommeil pour votre repos, et fait de la nuit un vêtement, et assigné le jour pour les affaires de la vie …"
+  },
+  {
+   "s": 79,
+   "a": 40,
+   "b": 41,
+   "fr": "Et pour celui qui aura redouté de comparaître devant son Seigneur, et préservé son âme de la passion, le Paradis sera alors son refuge."
+  },
+  {
+   "s": 80,
+   "a": 34,
+   "b": 37,
+   "fr": "Le jour où l'homme s'enfuira de son frère, de sa mère, de son père, de sa compagne et de ses enfants, car chacun d'eux, ce jour-là, aura son propre cas pour l'occuper."
+  },
+  {
+   "s": 81,
+   "a": 26,
+   "b": 26,
+   "fr": "Où allez-vous donc?"
+  },
+  {
+   "s": 82,
+   "a": 6,
+   "b": 6,
+   "fr": "O homme! Qu'est-ce qui t'a trompé au sujet de ton Seigneur, le Noble …"
+  },
+  {
+   "s": 84,
+   "a": 6,
+   "b": 6,
+   "fr": "O homme! Toi qui t'efforces vers ton Seigneur sans relâche, tu Le rencontreras alors."
+  },
+  {
+   "s": 85,
+   "a": 14,
+   "b": 16,
+   "fr": "Et c'est Lui le Pardonneur, le Tout-Affectueux, Le Maître du Trône, le Tout-Glorieux, Il réalise parfaitement tout ce qu'Il veut."
+  },
+  {
+   "s": 86,
+   "a": 4,
+   "b": 4,
+   "fr": "Il n'est pas d'âme qui n'ait sur elle un gardien."
+  },
+  {
+   "s": 87,
+   "a": 1,
+   "b": 1,
+   "fr": "Glorifie le nom de ton Seigneur, le Très Haut …"
+  },
+  {
+   "s": 87,
+   "a": 14,
+   "b": 15,
+   "fr": "Réussit, certes, celui qui se purifie, et se rappelle le nom de son Seigneur, puis célèbre la Salât."
+  },
+  {
+   "s": 87,
+   "a": 16,
+   "b": 17,
+   "fr": "Mais, vous préférez plutôt la vie présente, alors que l'au-delà est meilleur et plus durable."
+  },
+  {
+   "s": 88,
+   "a": 17,
+   "b": 20,
+   "fr": "Ne considèrent-ils donc pas les chameaux, comment ils ont été créés, et le ciel comment il est élevé, et les montagnes comment elles sont dressées et la terre comment elle est nivelée?"
+  },
+  {
+   "s": 89,
+   "a": 27,
+   "b": 30,
+   "fr": "«O toi, âme apaisée, retourne vers ton Seigneur, satisfaite et agréée; entre donc parmi Mes serviteurs, et entre dans Mon Paradis»."
+  },
+  {
+   "s": 90,
+   "a": 10,
+   "b": 10,
+   "fr": "Ne l'avons-Nous pas guidé aux deux voies."
+  },
+  {
+   "s": 91,
+   "a": 9,
+   "b": 10,
+   "fr": "A réussi, certes, celui qui la purifie. Et est perdu, certes, celui qui la corrompt."
+  },
+  {
+   "s": 92,
+   "a": 5,
+   "b": 7,
+   "fr": "Celui qui donne et craint (Allah) et déclare véridique la plus belle récompense Nous lui faciliterons la voie au plus grand bonheur."
+  },
+  {
+   "s": 93,
+   "a": 3,
+   "b": 3,
+   "fr": "Ton Seigneur ne t'a ni abandonné, ni détesté."
+  },
+  {
+   "s": 93,
+   "a": 4,
+   "b": 5,
+   "fr": "La vie dernière t'est, certes, meilleure que la vie présente. Ton Seigneur t'accordera certes [Ses faveurs], et alors tu seras satisfait."
+  },
+  {
+   "s": 94,
+   "a": 5,
+   "b": 6,
+   "fr": "A côté de la difficulté est, certes, une facilité! A côté de la difficulté est, certes, une facilité!"
+  },
+  {
+   "s": 94,
+   "a": 7,
+   "b": 8,
+   "fr": "Quand tu te libères, donc, lève-toi, et à ton Seigneur aspire."
+  },
+  {
+   "s": 95,
+   "a": 4,
+   "b": 4,
+   "fr": "Nous avons certes créé l'homme dans la forme la plus parfaite."
+  },
+  {
+   "s": 96,
+   "a": 1,
+   "b": 1,
+   "fr": "Lis, au nom de ton Seigneur qui a créé …"
+  },
+  {
+   "s": 96,
+   "a": 3,
+   "b": 5,
+   "fr": "Lis! Ton Seigneur est le Très Noble, qui a enseigné par la plume [le calame], a enseigné à l'homme ce qu'il ne savait pas."
+  },
+  {
+   "s": 97,
+   "a": 3,
+   "b": 3,
+   "fr": "La nuit d'Al-Qadr est meilleure que mille mois."
+  },
+  {
+   "s": 99,
+   "a": 7,
+   "b": 8,
+   "fr": "Quiconque fait un bien fût-ce du poids d'un atome, le verra, et quiconque fait un mal fût-ce du poids d'un atome, le verra."
+  },
+  {
+   "s": 102,
+   "a": 1,
+   "b": 2,
+   "fr": "La course aux richesses vous distrait, jusqu'à ce que vous visitiez les tombes."
+  },
+  {
+   "s": 102,
+   "a": 8,
+   "b": 8,
+   "fr": "Puis, assurément, vous serez interrogés, ce jour-là, sur les délices."
+  },
+  {
+   "s": 103,
+   "a": 1,
+   "b": 3,
+   "fr": "Par le Temps! L'homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et s'enjoignent mutuellement l'endurance."
+  },
+  {
+   "s": 105,
+   "a": 1,
+   "b": 1,
+   "fr": "N'as-tu pas vu comment ton Seigneur a agi envers les gens de l'Eléphant?"
+  },
+  {
+   "s": 106,
+   "a": 3,
+   "b": 4,
+   "fr": "Qu'ils adorent donc le Seigneur de cette Maison [la Ka'ba], qui les a nourris contre la faim et rassurés de la crainte!"
+  },
+  {
+   "s": 107,
+   "a": 1,
+   "b": 3,
+   "fr": "Vois-tu celui qui traite de mensonge la Rétribution? C'est bien lui qui repousse l'orphelin, et qui n'encourage point à nourrir le pauvre."
+  },
+  {
+   "s": 108,
+   "a": 1,
+   "b": 1,
+   "fr": "Nous t'avons certes, accordé l'Abondance."
+  },
+  {
+   "s": 109,
+   "a": 6,
+   "b": 6,
+   "fr": "A vous votre religion, et à moi ma religion»."
+  },
+  {
+   "s": 110,
+   "a": 1,
+   "b": 3,
+   "fr": "Lorsque vient le secours d'Allah ainsi que la victoire, et que tu vois les gens entrer en foule dans la religion d'Allah, alors, par la louange, célèbre la gloire de ton Seigneur et implore Son pardon. Car c'est Lui le grand Accueillant au repentir."
+  },
+  {
+   "s": 112,
+   "a": 1,
+   "b": 4,
+   "fr": "Dis: «Il est Allah, Unique. Allah, Le Seul à être imploré pour ce que nous désirons. Il n'a jamais engendré, n'a pas été engendré non plus. Et nul n'est égal à Lui»."
+  },
+  {
+   "s": 113,
+   "a": 1,
+   "b": 5,
+   "fr": "Dis: «Je cherche protection auprès du Seigneur de l'aube naissante, contre le mal des êtres qu'Il a créés, contre le mal de l'obscurité quand elle s'approfondit, contre le mal de celles qui soufflent [les sorcières] sur les nœuds, et contre le mal de l'envieux quand il envie»."
+  },
+  {
+   "s": 114,
+   "a": 1,
+   "b": 6,
+   "fr": "Dis: «Je cherche protection auprès du Seigneur des hommes. Le Souverain des hommes, Dieu des hommes, contre le mal du mauvais conseiller, furtif, qui souffle le mal dans les poitrines des hommes, qu'il (le conseiller) soit un djinn, ou un être humain»."
+  }
+ ]
+}
