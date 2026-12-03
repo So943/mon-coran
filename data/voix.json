@@ -1,0 +1,42 @@
+{
+  "source": "Atelier voix écrit par Claude le 03/12/2026 pour Mon Coran. Hadiths cités : « Embellissez le Coran par vos voix » (Abû Dâwûd 1468, An-Nasâ'î 1015) ; « Celui qui récite le Coran avec difficulté a deux récompenses » (Al-Bukhârî 4937, Muslim 798). Conseils de voix et de souffle : pratique courante des professeurs de tajwid, à adapter à ta propre oreille.",
+  "intro": {
+    "title": "Ta voix est belle, tu ne l'as juste jamais entendue",
+    "text": [
+      "La dernière fois, tu t'es écouté et tu n'as pas aimé. C'est normal, et ça n'a rien à voir avec ta voix réelle. Toute ta vie, tu as entendu ta voix de l'intérieur, à travers les os du crâne, qui la rendent plus grave et plus ronde. L'enregistrement, lui, te fait entendre ce que les autres entendent depuis toujours. Et eux, ça ne les a jamais gênés.",
+      "Tout le monde déteste sa voix enregistrée la première fois. Les chanteurs, les imams, les professeurs. Ce qui change avec le temps, ce n'est pas la voix, c'est l'habitude de l'entendre. Au bout de quelques séances, le choc disparaît et tu commences à entendre ce qui est déjà bien.",
+      "Cet atelier ne cherche pas à faire de toi un récitant de concours. Il cherche une chose : que tu sois à l'aise avec ta propre récitation, et fier de ce que tu entends. Quatre semaines, dix minutes par jour, une sourate courte à la fois. Tu ne te compares jamais à Al-Dosari, seulement à toi-même de la semaine d'avant."
+    ]
+  },
+  "verite": "Une récitation belle n'est pas une voix de chanteur. C'est un rythme régulier, des lettres nettes et un souffle posé. Ces trois choses s'apprennent, et elles s'entendent dès la deuxième semaine.",
+  "criteres": [
+    { "id": "rythme", "label": "Rythme", "desc": "Lent et régulier, sans accélérer en fin de verset. On allonge ce qui doit l'être (les madd), on ne précipite jamais." },
+    { "id": "lettres", "label": "Lettres", "desc": "Chaque lettre sort de son point d'articulation : ح bien distinct de ه, ع de أ, ق de ك, ص de س, ط de ت, ض de د." },
+    { "id": "souffle", "label": "Souffle", "desc": "On respire à la fin d'un verset ou à un signe d'arrêt, jamais au milieu d'un mot. Assis droit, l'air vient du ventre, pas de la gorge." }
+  ],
+  "conseils": [
+    { "title": "Lent, c'est beau", "text": "La plus grande erreur des débutants est de réciter vite pour en finir. Ralentis jusqu'à ce que ça te paraisse exagéré : c'est là que ça devient beau. Le bouton Ralenti te fait entendre Al-Dosari à 80 % de sa vitesse, sans changer sa voix." },
+    { "title": "Écoute trois fois, dis une fois", "text": "Avant de réciter un verset, écoute-le trois fois en entier, les yeux sur le texte. Ta bouche imite ce que ton oreille a mémorisé. Si tu récites avant d'avoir écouté, tu répètes tes anciennes habitudes." },
+    { "title": "Compare-toi à toi", "text": "Chaque semaine, tu gardes une Fatiha de référence. Tu ne la juges pas le jour même : tu la réécoutes quatre semaines plus tard. C'est la seule comparaison qui compte. Al-Dosari a trente ans de pratique ; tu n'as pas à lui ressembler, tu as à progresser." },
+    { "title": "Échauffe la voix", "text": "Une minute avant de réciter : bouche fermée, fredonne un son grave et continu, puis ouvre sur un « â » long, puis « î », puis « û », chacun sur toute une expiration. La voix sort plus ronde et moins serrée. Un verre d'eau avant, pas pendant." },
+    { "title": "La mélodie vient des règles, pas de la voix", "text": "Ce que tu trouves beau chez les grands récitants, c'est d'abord le tajwid : les allongements tenus à leur longueur, les nasales (ghunna) posées, les arrêts justes. Quand tu respectes les règles, la mélodie arrive seule. Tu n'as pas besoin de chanter." },
+    { "title": "Deux récompenses pour celui qui peine", "text": "Le Prophète ﷺ a dit que celui qui récite le Coran avec aisance est avec les anges nobles, et que celui qui le récite avec difficulté, en butant, a deux récompenses (Al-Bukhârî 4937, Muslim 798). Chaque verset que tu bute et que tu reprends compte double. Il a aussi dit : « Embellissez le Coran par vos voix » (Abû Dâwûd 1468) : c'est une invitation, pas un examen." }
+  ],
+  "parcours": [
+    { "semaine": 1, "surah": 1, "nom": "Al-Fatiha", "objectif": "Le rythme", "consigne": "Sept versets que tu connais déjà. Cette semaine, une seule chose : ralentir et tenir les allongements. Écoute chaque verset trois fois en Ralenti avant de le dire." },
+    { "semaine": 2, "surah": 112, "nom": "Al-Ikhlas", "objectif": "Les lettres", "consigne": "Quatre versets courts, trois lettres à soigner : le ق de « qul », le ح de « ahad », le ص de « samad ». Dis chaque lettre seule avant de dire le mot." },
+    { "semaine": 3, "surah": 113, "nom": "Al-Falaq", "objectif": "Le souffle", "consigne": "Cinq versets, un souffle par verset. Inspire par le ventre avant chaque verset, dis-le d'un trait, respire à la fin. Si tu manques d'air, c'est que tu es trop rapide." },
+    { "semaine": 4, "surah": 114, "nom": "An-Nas", "objectif": "Les trois ensemble", "consigne": "Six versets. Rythme, lettres et souffle en même temps, et tu laisses venir une légère mélodie sur les fins de versets, sans forcer. Puis tu réenregistres ta Fatiha de référence et tu écoutes les deux : semaine 1 et semaine 4." }
+  ],
+  "seance": {
+    "minutes": 10,
+    "etapes": [
+      { "titre": "Échauffe", "texte": "Une minute : fredonne grave, puis â, î, û sur toute l'expiration." },
+      { "titre": "Écoute", "texte": "Le verset en Ralenti, trois fois, les yeux sur le texte." },
+      { "titre": "Dis-le", "texte": "À voix normale, lentement, sans t'enregistrer. Deux fois." },
+      { "titre": "Enregistre", "texte": "Une fois. Puis écoute Lui, puis Moi." },
+      { "titre": "Coche", "texte": "Rythme, Lettres, Souffle : ce qui était bien cette fois. Un seul suffit." },
+      { "titre": "Suivant", "texte": "Verset suivant. La séance finit quand la sourate est faite, pas quand c'est parfait." }
+    ]
+  }
+}

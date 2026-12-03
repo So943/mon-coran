@@ -28,7 +28,7 @@ const ICO = {
 };
 
 const state = {
-  islam: null, tajwid: null, ip: { read: {}, told: {}, hadithRead: {}, quiz: { asked: 0, right: 0, last: {} } },
+  voix: null, vp: { startedAt: null, sessions: [], reference: {}, slow: false }, islam: null, tajwid: null, ip: { read: {}, told: {}, hadithRead: {}, quiz: { asked: 0, right: 0, last: {} } },
   q: null, cues: {}, byPage: null, surahInfo: {}, ayahsBySurah: {},
   settings: { dose: 1, goalDate: '2027-02-08', goalLabel: 'Ramadan 2027', fs: 1 },
   progress: { cursor: 1, pagesRead: {} },
@@ -45,12 +45,12 @@ const state = {
 /* ---------- données ---------- */
 async function loadData() {
   try {
-    const [q, cues, islam, tajwid, verses, sourates] = await Promise.all([
+    const [q, cues, islam, tajwid, verses, sourates, voix] = await Promise.all([
       fetch('data/quran.json').then(r => r.json()),
       fetch('data/cues.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
-      ...['islam', 'tajwid', 'versets', 'sourates'].map(name => fetch('data/' + name + '.json').then(r => r.ok ? r.json() : null).catch(() => null)),
+      ...['islam', 'tajwid', 'versets', 'sourates', 'voix'].map(name => fetch('data/' + name + '.json').then(r => r.ok ? r.json() : null).catch(() => null)),
     ]);
-    state.islam = islam; state.tajwid = tajwid; state.verses = verses?.verses || [];
+    state.voix = voix; state.islam = islam; state.tajwid = tajwid; state.verses = verses?.verses || [];
     state.sens = Object.fromEntries((sourates?.surahs || []).map(x => [x.n, x])); state.sensSource = sourates?.source || '';
     state.q = q; state.cues = cues || {};
     state.byPage = Array.from({ length: 605 }, () => []);
@@ -73,6 +73,7 @@ function bootDb() {
   state.settings = { ...state.settings, ...store.get('coran/settings', {}) };
   state.progress = { ...state.progress, ...store.get('coran/progress', {}) };
   state.ip = { ...state.ip, ...store.get('islam/progress', {}) };
+  state.vp = { ...state.vp, ...store.get('voix/progress', {}) };
   for (const [path, value] of store.entries()) {
     const [kind, id] = path.split('/');
     if (kind === 'days') state.days[id] = value;
@@ -88,7 +89,7 @@ function write(path, data) { store.set(path, data); return Promise.resolve(); }
 
 /* ---------- logique ---------- */
 const dose = () => Number(state.settings.dose) || 1;
-function dayRec(k) { const r = state.days[k]; return r ? { d: k, pages: [], minutes: 0, recited: [], reviewed: [], story: null, told: false, hadith: null, echo: 0, quizAsked: 0, quizRight: 0, ...r } : { d: k, pages: [], minutes: 0, recited: [], reviewed: [], story: null, told: false, hadith: null, echo: 0, quizAsked: 0, quizRight: 0 }; }
+function dayRec(k) { const r = state.days[k]; return r ? { d: k, pages: [], minutes: 0, recited: [], reviewed: [], story: null, told: false, voix: false, hadith: null, echo: 0, quizAsked: 0, quizRight: 0, ...r } : { d: k, pages: [], minutes: 0, recited: [], reviewed: [], story: null, told: false, voix: false, hadith: null, echo: 0, quizAsked: 0, quizRight: 0 }; }
 function started(rec) { return (rec.pages || []).length + (rec.recited || []).length + (rec.reviewed || []).length > 0; }
 function isComplete(rec) { return (rec.pages || []).length >= dose() && ((rec.recited || []).length + (rec.reviewed || []).length) > 0; }
 function streak() {
@@ -155,8 +156,8 @@ function renderToday() {
   const todayN=rec.reviewed[rec.reviewed.length-1] || rec.recited[rec.recited.length-1];
   const doneN=state.surahInfo[todayN];
   const heldToday=rec.heldToday;
-  const details=[done[0] ? (rec.pages.length===1 ? `Page ${rec.pages[0]} lue` : `${rec.pages.length} pages lues`) : remaining===1 ? `Page ${p}` : `Pages ${p} à ${Math.min(604,p+remaining-1)}`, done[1] ? `${doneN?.tr || 'Sourate'} · ${heldToday != null ? heldToday+' versets tenus' : rec.reviewed.includes(todayN) ? 'révisée' : 'récitée'}` : target.mode==='review' ? `Révision · ${surah.tr}` : `${surah.tr} · versets ${target.seq[0]||1} à ${target.seq[target.seq.length-1]||surah.count}`,done[2] ? 'Lue' : story?.title||'Contenu indisponible'];
-  $('#steps').innerHTML=`<div class="hero"><div class="hero-head"><div class="ring">${completed}/3</div><div><strong>Ta séance du jour</strong><small>3 étapes · environ ${dose()*4+8} minutes</small></div></div><div class="hero-steps">${['Lire','Réciter',"L’histoire du jour"].map((x,i)=>`<div><span class="dot">${done[i]?'✓':i+1}</span><span><b>${x}</b><small>${esc(details[i])}</small></span></div>`).join('')}</div><button class="btn guided" data-act="guided">${completed===3 ? 'Séance faite ✓' : completed ? 'Continuer ›' : 'Commencer ›'}</button></div>`;
+  const details=[done[0] ? (rec.pages.length===1 ? `Page ${rec.pages[0]} lue` : `${rec.pages.length} pages lues`) : remaining===1 ? `Page ${p}` : `Pages ${p} à ${Math.min(604,p+remaining-1)}`, done[1] ? `${doneN?.tr || 'Sourate'} · ${heldToday != null ? heldToday+' versets tenus' : rec.reviewed.includes(todayN) ? 'révisée' : 'récitée'}` : target.mode==='review' ? `Révision · ${surah.tr}` : `${surah.tr} · versets ${target.seq[0]||1} à ${target.seq[target.seq.length-1]||surah.count}`,done[2] ? 'Lue' : story?.title||'Contenu indisponible', done[3] ? 'Faite' : 'Un verset à écouter et réciter'];
+  $('#steps').innerHTML=`<div class="hero"><div class="hero-head"><div class="ring">${completed}/4</div><div><strong>Ta séance du jour</strong><small>4 étapes · environ ${dose()*4+11} minutes</small></div></div><div class="hero-steps">${['Lire','Réciter',"L’histoire du jour",'Ta voix'].map((x,i)=>`<div><span class="dot">${done[i]?'✓':i+1}</span><span><b>${x}</b><small>${esc(details[i])}</small></span></div>`).join('')}</div><button class="btn guided" data-act="guided">${completed===4 ? 'Séance faite ✓' : completed ? 'Continuer ›' : 'Commencer ›'}</button></div>`;
 
 }
 
@@ -397,6 +398,7 @@ function renderEntrainement() {
   const due = dueSurahs().length, qz = state.ip.quiz || { asked: 0, right: 0 };
   const quizSub = qz.asked ? qz.asked + ' question' + (qz.asked > 1 ? 's' : '') + ' · ' + Math.round(qz.right * 100 / qz.asked) + ' % de bonnes réponses' : 'Histoires, sourates et tajwid';
   el.innerHTML = '<div class="list">' + [
+    menuRow('voix', ICO.mic, 'Atelier voix', 'Réciter avec ta voix, t’enregistrer, progresser', 'data-act'),
     menuRow('quiz', ICO.check, 'Quiz d’entraînement', quizSub, 'data-act'),
     menuRow('memo', ICO.heart, 'Par cœur', due ? due + ' sourate' + (due > 1 ? 's' : '') + ' à réviser' : 'Apprentissage et révisions'),
     menuRow('recite', ICO.mic, 'Récite et vérifie', 'Écouter ta récitation'),
@@ -404,6 +406,7 @@ function renderEntrainement() {
     menuRow('tajwid', ICO.book, 'Règles de tajwid', 'Les règles de lecture')].join('') + '</div>';
 }
 function openTell(id) {
+  storyView = null;
   const s = storyById(id); if (!s) return;
   openSheet(sheetHead(s.title, s.who) + '<h3>Les points pour la raconter</h3>' +
     s.points.map((p, i) => '<div class="tell-point"><button class="btn plain" data-act="point" aria-expanded="false">' + rosette(i + 1) + ' Point ' + (i + 1) + '</button><p hidden>' + esc(p) + '</p></div>').join('') +
@@ -417,7 +420,7 @@ function renderIslam() {
   const s=dailyStory() || storyById(dayRec(todayKey()).story);
   if(!state.islam){$('#islam').innerHTML='<p class="empty">Contenu indisponible</p>';return;}
   const sentence=s ? (s.text.match(/^.*?[.!?…](?:\s|$)/)?.[0] || s.text).trim() : '';
-  $('#islam').innerHTML=(s ? `<button class="card story-preview" data-act="story-open" data-id="${esc(s.id)}"><small class="eyebrow">L’histoire du jour</small><strong>${esc(s.title)}</strong><span class="excerpt">${esc(sentence)}</span><span class="more">Lire ›</span></button>` : '<div class="card">Programme terminé</div>') + '<div class="list">'+[menuRow('stories-list',ICO.book,'Toutes les histoires','Retrouve les histoires lues','data-act'),menuRow('hadith-open',ICO.book,'Hadith du jour','Les 40 de Nawawi','data-act'),menuRow('sens-list',ICO.heart,'Le sens des sourates','Comprendre et raconter','data-act')].join('')+'</div>';
+  $('#islam').innerHTML=(s ? `<button class="card story-preview" data-act="story-open" data-id="${esc(s.id)}"><small class="eyebrow">L’histoire du jour</small><strong>${esc(s.title)}</strong><span class="excerpt">${esc(sentence)}</span><span class="more">Lire ›</span></button>` : '<div class="card">Programme terminé</div>') + '<div class="list">'+[menuRow('raconteur',ICO.book,'Raconteur','La frise de l’islam, histoire par histoire, à raconter aux tiens','data-act'),menuRow('stories-list',ICO.book,'Toutes les histoires','Retrouve les histoires lues','data-act'),menuRow('hadith-open',ICO.book,'Hadith du jour','Les 40 de Nawawi','data-act'),menuRow('sens-list',ICO.heart,'Le sens des sourates','Comprendre et raconter','data-act')].join('')+'</div>';
 }
 function openStories() { openSheet(sheetHead('Toutes les histoires')+'<div class="list">'+stories().map(s=>`<button class="srow" data-act="story-open" data-id="${esc(s.id)}"><span class="t"><b>${esc(s.title)}</b><small>${esc(s.who)}</small></span>${state.ip.read[s.id]?'✓':''}</button>`).join('')+'</div>',true); }
 function openHadith() {
@@ -438,9 +441,8 @@ function islamAction(e) {
   if (act === 'quiz-next' && state.quiz && state.quiz.i < state.quiz.questions.length && state.quiz.answer !== null) { state.quiz.i++; state.quiz.answer = null; renderQuiz(); }
   if (act === 'point') { b.nextElementSibling.hidden = false; b.setAttribute('aria-expanded', 'true'); }
   if (act === 'reveal') $$('.tell-point', $('#sheet')).forEach(p => { $('p', p).hidden = false; $('button', p).setAttribute('aria-expanded', 'true'); });
-  if (act === 'told' && storyById(id)) {
-    const rect = b.getBoundingClientRect(); const k = todayKey(), rec = dayRec(k); state.ip.told[id] = k; rec.told = true; saveIslam(rec); toast('Racontée.'); closeSheet(); burst(rect);
-  }
+  if (act === 'told' && storyById(id)) { b.outerHTML = tellChoices(id); }
+  if (act === 'raconteur') openRaconteur();
   if (act === 'stories-list') openStories();
   if (act === 'hadith-open') openHadith();
   if (act === 'story-open') openStory(id);
@@ -560,7 +562,7 @@ function renderMemo() {
 
 function renderProgress() {
   const ip = state.ip;
-  $('#islamStats').innerHTML = [['Histoires lues', Object.keys(ip.read).length], ['Racontées', Object.keys(ip.told).length], ['Hadiths lus', Object.keys(ip.hadithRead).length], ['Quiz', ip.quiz.asked ? Math.round(ip.quiz.right * 100 / ip.quiz.asked) + ' %' : '—']].map(([label, value]) => '<div class="metric"><div class="lbl">' + label + '</div><div class="val">' + value + '</div></div>').join('');
+  $('#islamStats').innerHTML = [['Histoires lues', Object.keys(ip.read).length], ['Racontées', Object.keys(ip.told).length], ...(Object.values(ip.tells || {}).reduce((n, x) => n + (x.count || 0), 0) ? [['Récits', Object.values(ip.tells).reduce((n, x) => n + (x.count || 0), 0)]] : []), ['Hadiths lus', Object.keys(ip.hadithRead).length], ['Quiz', ip.quiz.asked ? Math.round(ip.quiz.right * 100 / ip.quiz.asked) + ' %' : '—']].map(([label, value]) => '<div class="metric"><div class="lbl">' + label + '</div><div class="val">' + value + '</div></div>').join('');
   if (!state.q) return;
   const read = pagesReadCount(), d = dose(), t = todayKey();
   $('#pgRead').textContent = read;
@@ -616,7 +618,7 @@ function closePanel() { stopFullRecording(false); stopAudio(); state.readStart=n
 $('#resumeRead').addEventListener('click',()=>{state.page=state.progress.cursor;state.pageTouched=true;openPanel('reader');});
 $('#panelClose').addEventListener('click',closePanel);
 $('#coranMenu').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openPanel(b.dataset.open);});
-$('#entrainement').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-act]');if(!b)return;if(b.dataset.open)openPanel(b.dataset.open);else if(b.dataset.act==='quiz')openQuiz();});
+$('#entrainement').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-act]');if(!b)return;if(b.dataset.open)openPanel(b.dataset.open);else if(b.dataset.act==='quiz')openQuiz();else if(b.dataset.act==='voix')openVoix();});
 $('#surahDirectory').addEventListener('click',e=>{const b=e.target.closest('[data-surah]');if(!b)return; const ay=state.ayahsBySurah[Number(b.dataset.surah)]?.[0];if(ay){state.page=ay[2];state.pageTouched=true;openPanel('reader');}});
 $('#steps').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -662,6 +664,7 @@ function markPageRead() {
 }
 
 /* ---------- audio ---------- */
+let audioRate = 1;
 const RECITANT = 'Yasser_Ad-Dussary_128kbps'; // everyayah.com, un mp3 par verset (SSSAAA.mp3)
 const player = $('#player');
 const blobs = {};          // sourates embarquées : n → URL blob (null si KO)
@@ -732,6 +735,7 @@ async function playVerse(n, i, times, el, onEnd = null) {
 function seekPlay() {
   if (!seg) return;
   try { player.currentTime = seg.start; } catch (e) { /* métadonnées pas prêtes */ }
+  player.playbackRate = audioRate; player.preservesPitch = true; player.webkitPreservesPitch = true;
   player.play().then(() => setPlayUi(true)).catch(e => { console.warn(e); toast('Touche encore une fois pour lancer le son'); });
   cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
 }
@@ -756,6 +760,7 @@ function openSheet(html, full) {
   $('#sheetlayer').hidden = false; document.body.style.overflow = 'hidden';
 }
 function closeSheet() {
+  audioRate = 1; cancelNewCapture(); clearVoiceUrl(); voiceWork = null; storyView = null;
   clearInterval(state.echoTimer); state.echo = null; state.quiz = null; document.body.style.overflow = $('#panelLayer').hidden ? '' : 'hidden'; stopAudio(); stopRecPlayer(); state.practice = null; renderAll();
   const layer = $('#sheetlayer'); if (layer.hidden || layer.classList.contains('closing')) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { layer.hidden = true; return; }
@@ -813,7 +818,7 @@ function renderSettings() {
     <div class="field"><label>Taille du texte arabe</label><input id="arabicSize" type="range" min="0.9" max="1.4" step="0.1" value="${Number(s.fs)||1}"></div>
     <div class="field"><label>Objectif</label><input type="text" id="goalLabel" value="${esc(s.goalLabel || '')}" placeholder="Ramadan 2027" maxlength="40"></div>
     <div class="field"><label>Date de l'objectif</label><input type="date" id="goalDate" value="${esc(s.goalDate || '')}"></div>
-    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, récitation de Yasser Al-Dosari via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-2157-a24dc4</p><p class="note">Récitant : Yasser Al-Dosari (murattal). Al-Fatiha, Al-Mulk et le Juz ʻAmma sont dans l'appli et s'écoutent hors ligne ; les 75 autres sourates se lisent en ligne, verset par verset, et chaque verset entendu reste en cache. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
+    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, récitation de Yasser Al-Dosari via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-2256-cc9b5e</p><p class="note">Récitant : Yasser Al-Dosari (murattal). Al-Fatiha, Al-Mulk et le Juz ʻAmma sont dans l'appli et s'écoutent hors ligne ; les 75 autres sourates se lisent en ligne, verset par verset, et chaque verset entendu reste en cache. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
     <p class="note">${state.dbState === 'none' ? 'Rien n\'est enregistré hors de claude.ai.' : state.dbState === 'ready' ? 'Données enregistrées dans la page.' : 'Connexion aux données…'}</p>`;
 }
 
@@ -917,7 +922,7 @@ function restoreProgress() {
 let seance = null, media = null, mediaStream = null, mediaTimer = null, mediaClock = null;
 function sessionSteps() {
   const r = dayRec(todayKey());
-  return [r.pages.length >= dose(), r.recited.length + r.reviewed.length > 0, !!r.story];
+  return [r.pages.length >= dose(), r.recited.length + r.reviewed.length > 0, !!r.story, !!r.voix];
 }
 function sessionSurah() {
   const due = dueSurahs();
@@ -939,14 +944,14 @@ function sessionOpen(step) {
   seance = { step: step || (done.findIndex(x => !x) + 1 || 1), page: state.progress.cursor || 1, practice: null };
   $('#session').hidden = false; document.body.style.overflow = 'hidden'; sessionRender();
 }
-function sessionClose() { stopCapture(); stopAudio(); seance = null; $('#session').hidden = true; document.body.style.overflow = ''; renderAll(); }
+function sessionClose() { audioRate = 1; cancelNewCapture(); clearVoiceUrl(); voiceWork = null; stopCapture(); stopAudio(); seance = null; $('#session').hidden = true; document.body.style.overflow = ''; renderAll(); }
 function sessionHeader(step, name) {
-  return `<div class="session-top"><button class="iconbtn i" data-session="close" aria-label="Fermer">${ICO.x}</button><div class="bars">${[1,2,3].map(i => `<i class="${i <= step ? 'done' : ''}"></i>`).join('')}</div><b>${step} / 3</b></div><p class="eyebrow">Étape ${step} · ${name}</p>`;
+  return `<div class="session-top"><button class="iconbtn i" data-session="close" aria-label="Fermer">${ICO.x}</button><div class="bars">${[1,2,3,4].map(i => `<i class="${i <= step ? 'done' : ''}"></i>`).join('')}</div><b>${step} / 4</b></div><p class="eyebrow">Étape ${step} · ${name}</p>`;
 }
 function sessionRender() {
   if (!seance) return;
   const panel = $('#session');
-  if (seance.step === 4) { panel.innerHTML = `<div class="session-inner session-finish"><h1>Séance faite</h1><p class="big-number">${streak()}</p><p>jour${streak() > 1 ? 's' : ''} d’affilée</p><button class="btn" data-session="close">Fermer</button></div>`; return; }
+  if (seance.step === 5) { panel.innerHTML = `<div class="session-inner session-finish"><h1>Séance faite</h1><p class="big-number">${streak()}</p><p>jour${streak() > 1 ? 's' : ''} d’affilée</p><button class="btn" data-session="close">Fermer</button></div>`; return; }
   if (seance.step === 1) {
     const p = seance.page, list = state.byPage[p] || []; let html = '', last = null;
     for (const ay of list) {
@@ -966,6 +971,7 @@ function sessionRender() {
     if (store.get('oreilleOk', false) && state.recite.model === 'idle') prepareOreille().catch(() => {});
     return;
   }
+  if (seance.step === 4) { renderGuidedVoice(); return; }
   const story = dailyStory() || storyById(dayRec(todayKey()).story);
   panel.innerHTML = `<div class="session-inner">${sessionHeader(3,"L'histoire du jour")}${story ? `<h1>${esc(story.title)}</h1><div class="story">${splitParas(story.text).map(x => `<p>${esc(x)}</p>`).join('')}</div><p class="note">${esc(story.source)}</p><button class="btn" data-session="story" data-id="${esc(story.id)}">Je l’ai lue ✓</button><button class="link" data-session="tell" data-id="${esc(story.id)}">La raconter à voix haute</button>` : '<p>Contenu indisponible</p>'}</div>`;
 }
@@ -1014,7 +1020,130 @@ $('#session').addEventListener('click', async e => {
   if(act==='skip')return sessionGrade(seance.practice.result?.score>=80);
   if(act==='next-story'){seance.step=3;return sessionRender();}
   if(act==='story'){markStory(b.dataset.id);seance.step=4;return sessionRender();}
+  if(act.startsWith('voice-')) return voiceClick(b, true);
   if(act==='tell'){const id=b.dataset.id;sessionClose();openTell(id);}
+});
+
+
+/* Atelier voix et raconteur : les enregistrements restent sur cet appareil. */
+let newCapture = null, voiceClock = null, voiceUrl = null, voiceWork = null, storyView = null;
+const microMessage = 'Le micro n’est pas disponible ici. Ouvre Mon Coran dans Safari (pas depuis l’écran d’accueil) et réessaie.';
+function captureAudio() {
+  let recorder, stream, chunks = [], started;
+  return {
+    get mime() { return recorder?.mimeType || ''; },
+    async start() {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Error('micro');
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      try {
+        const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t));
+        recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+        recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        recorder.start(); started = Date.now();
+      } catch (e) { stream.getTracks().forEach(t => t.stop()); throw e; }
+    },
+    stop() { return new Promise((resolve, reject) => {
+      if (!recorder || recorder.state === 'inactive') { stream?.getTracks().forEach(t => t.stop()); return resolve(null); }
+      recorder.onstop = () => { stream?.getTracks().forEach(t => t.stop()); resolve(new Blob(chunks, { type: recorder.mimeType })); };
+      recorder.onerror = e => { stream?.getTracks().forEach(t => t.stop()); reject(e); };
+      recorder.stop();
+    }); },
+    seconds() { return Math.floor((Date.now() - started) / 1000); },
+    cancel() { if (recorder && recorder.state !== 'inactive') { recorder.ondataavailable = null; recorder.onstop = null; recorder.stop(); } stream?.getTracks().forEach(t => t.stop()); }
+  };
+}
+function cancelNewCapture() { clearInterval(voiceClock); if (newCapture) { try { newCapture.cancel(); } catch (_) {} newCapture = null; } }
+function clearVoiceUrl() { stopRecPlayer(); if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = null; }
+function playVoiceBlob(blob) { clearVoiceUrl(); stopAudio(); voiceUrl = URL.createObjectURL(blob); recPlayer.src = voiceUrl; recPlayer.onended = clearVoiceUrl; recPlayer.play().catch(() => { clearVoiceUrl(); toast('Lecture impossible'); }); }
+function idbOpen() { return new Promise((resolve, reject) => { const r = indexedDB.open('mc-voix', 1); r.onupgradeneeded = () => { const s = r.result.createObjectStore('recordings', { keyPath: 'id' }); s.createIndex('kind', 'kind'); }; r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); }); }
+async function idbOp(mode, op) { try { const db = await idbOpen(); return await new Promise((resolve, reject) => { const tx = db.transaction('recordings', mode), r = op(tx.objectStore('recordings')); let value; r.onsuccess = () => { value = r.result; }; tx.oncomplete = () => { db.close(); resolve(value); }; tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); }; }); } catch (_) { toast('Enregistrement non gardé (stockage indisponible).'); return null; } }
+const idbPut = rec => idbOp('readwrite', s => s.put(rec));
+const idbAll = kind => idbOp('readonly', s => s.index('kind').getAll(kind));
+const idbGet = id => idbOp('readonly', s => s.get(id));
+const idbDel = id => idbOp('readwrite', s => s.delete(id));
+const saveVoice = () => write('voix/progress', state.vp);
+function voiceWeek() { if (!state.vp.startedAt) return 1; return Math.max(1, Math.min(4, Math.floor((Date.UTC(...todayKey().split('-').map((x,i) => Number(x) - (i === 1 ? 1 : 0))) - Date.UTC(...state.vp.startedAt.split('-').map((x,i) => Number(x) - (i === 1 ? 1 : 0)))) / 604800000) + 1)); }
+function voiceCourse() { const w = voiceWeek(); return state.voix?.parcours?.find(x => x.semaine === w) || { semaine: w, surah: [1,112,113,114][w-1], nom: ['Al-Fatiha','Al-Ikhlas','Al-Falaq','An-Nas'][w-1] }; }
+function markVoiceDay() { const k = todayKey(), r = dayRec(k); r.voix = true; state.days[k] = r; write('days/' + k, r); }
+function openVoix(expanded = false) {
+  if (!state.voix) return openSheet(sheetHead('Atelier voix') + '<p>Contenu en cours d’écriture.</p>', true);
+  const v = state.voix, w = voiceWeek(), course = voiceCourse(), intro = v.intro || {};
+  const elapsed = state.vp.startedAt && todayKey() >= addDays(state.vp.startedAt, 28);
+  const paras = intro.text || [];
+  openSheet(sheetHead('Atelier voix', 'Semaine ' + w + ' · ' + course.nom) + `<div class="card"><h3>${esc(intro.title || '')}</h3>${paras.slice(0, expanded ? undefined : 1).map(x => `<p>${esc(x)}</p>`).join('')}${!expanded && paras.length > 1 ? '<button class="link" data-vact="intro">Lire la suite</button>' : ''}</div><div class="card"><p>${esc(v.verite || '')}</p></div><div class="voice-chips">${(v.criteres || []).map(x => `<span class="chip" title="${esc(x.desc || '')}">${esc(x.label)}</span>`).join('')}</div><h3>Parcours</h3><div class="list">${(v.parcours || []).map(x => `<div class="srow"><span class="t"><b>Semaine ${x.semaine} · ${esc(x.nom)}</b><small>${esc(x.objectif || '')}</small></span><span class="chip">${x.semaine === w ? 'en cours' : state.vp.sessions.some(y => y.week === x.semaine) ? 'faite' : 'à venir'}</span></div>`).join('')}</div>${elapsed ? '<p>Parcours fini : continue sur An-Nas ou reprends une sourate.</p><button class="link" data-vact="restart">Recommencer le parcours</button>' : ''}<button class="btn" data-vact="start">${state.vp.sessions.some(x => x.d === todayKey()) ? 'Refaire une séance' : 'Commencer la séance du jour (≈ 10 min)'}</button><div class="list">${menuRow('voix-journal', ICO.mic, 'Journal de voix', 'Tes enregistrements, semaine après semaine', 'data-vact')}${menuRow('voix-reference', ICO.mic, 'Ma Fatiha de référence', 'Une par semaine, pour entendre le chemin parcouru', 'data-vact')}</div>${(v.conseils || []).map(x => `<div class="card"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join('')}`, true);
+}
+function voiceControls(guided) {
+  const w = voiceWork, ay = state.ayahsBySurah[w.surah]?.[w.i-1]; if (!ay) return '<p>Contenu indisponible.</p>';
+  const attr = guided ? 'data-session' : 'data-vact';
+  return `<div class="verse-box"><div class="ar" dir="rtl">${esc(ay[4])}</div></div><div class="ctrls voice-chips"><button ${attr}="voice-listen">Écouter</button><button ${attr}="voice-slow" class="chip ${state.vp.slow ? 'on' : ''}" aria-pressed="${!!state.vp.slow}">Ralenti</button><button class="mic-button" ${attr}="voice-record">${newCapture ? 'Stop' : 'M’enregistrer'}</button>${w.blob ? `<button ${attr}="voice-listen">Lui</button><button ${attr}="voice-me">Moi</button>` : ''}</div><p class="note" id="voiceNote"></p>${w.blob ? `<p>Coche ce qui était bien cette fois</p><div class="voice-chips">${[['rythme','Rythme'],['lettres','Lettres'],['souffle','Souffle']].map(([id,label]) => `<button class="chip ${w.checked[id] ? 'on' : ''}" aria-pressed="${!!w.checked[id]}" ${attr}="voice-check" data-v="${id}">${label}</button>`).join('')}</div>${store.get('oreilleOk') ? `<button class="link" ${attr}="voice-verify">Vérifier les mots</button>` : `<button class="link" ${attr}="voice-download">Télécharger l’oreille (85 Mo, une fois)</button>`}<div id="voiceResult">${w.result || ''}</div>` : ''}`;
+}
+function renderVoiceSession() { const w = voiceWork, c = voiceCourse(), total = state.ayahsBySurah[w.surah]?.length || 0; openSheet(sheetHead('Semaine ' + w.week + ' · ' + c.nom, 'Verset ' + w.i + ' / ' + total) + voiceControls(false) + `<button class="btn" data-vact="voice-next">${w.i === total ? 'Terminer' : 'Verset suivant'}</button>`, true); }
+function renderGuidedVoice() { audioRate = state.vp.slow ? .8 : 1; const c = voiceCourse(), total = state.ayahsBySurah[c.surah]?.length || 1; voiceWork ||= { week: voiceWeek(), surah: c.surah, i: state.vp.sessions.length % total + 1, checked: {}, blob: null }; $('#session').innerHTML = `<div class="session-inner">${sessionHeader(4, 'Ta voix')}<h1>${esc(c.nom)}</h1><p>Verset ${voiceWork.i} / ${total}</p>${voiceControls(true)}<button class="btn" data-session="voice-done">C’est fait</button><button class="link" data-session="voice-pass">Passer</button></div>`; }
+function startVoiceSession() { if (!state.q) return toast('Chargement en cours'); if (!state.vp.startedAt) { state.vp.startedAt = todayKey(); saveVoice(); } const c = voiceCourse(); voiceWork = { week: voiceWeek(), surah: c.surah, i: 1, checked: {}, blob: null, verses: [], evals: { rythme: 0, lettres: 0, souffle: 0 } }; renderVoiceSession(); }
+async function captureToggle(button, meta, done) {
+  const note = $('#voiceNote') || $('#storyRecordNote');
+  if (newCapture) { const cap = newCapture; newCapture = null; clearInterval(voiceClock); try { const seconds = cap.seconds(), blob = await cap.stop(); if (!blob) return; const rec = { id: Date.now() + '-' + Math.random().toString(36).slice(2), at: new Date().toISOString(), ...meta, blob, mime: blob.type, seconds }; const saved = await idbPut(rec); await done(blob, saved == null ? null : rec); } catch (_) { if (note?.isConnected) note.textContent = microMessage; } return; }
+  const cap = captureAudio(); newCapture = cap; button.disabled = true;
+  try { await cap.start(); if (newCapture !== cap) { cap.cancel(); return; } button.disabled = false; const tick = () => { const n = cap.seconds(); if (button.isConnected) button.textContent = 'Stop · ' + Math.floor(n / 60) + ':' + pad(n % 60); }; tick(); voiceClock = setInterval(tick, 1000); }
+  catch (_) { if (newCapture === cap) newCapture = null; button.disabled = false; if (note?.isConnected) note.textContent = microMessage; }
+}
+async function voiceClick(b, guided = false) {
+  const act = guided ? b.dataset.session : b.dataset.vact, w = voiceWork, rerender = () => guided ? renderGuidedVoice() : renderVoiceSession();
+  if (act === 'voice-pass' || act === 'voice-done') { cancelNewCapture(); clearVoiceUrl(); if (act === 'voice-done') markVoiceDay(); voiceWork = null; seance.step = 5; return sessionRender(); }
+  if (!w) return;
+  if (act === 'voice-listen') return playVerse(w.surah, w.i, 1, b);
+  if (act === 'voice-slow') { state.vp.slow = !state.vp.slow; audioRate = state.vp.slow ? .8 : 1; saveVoice(); return rerender(); }
+  if (act === 'voice-me' && w.blob) return playVoiceBlob(w.blob);
+  if (act === 'voice-check') { w.checked[b.dataset.v] = !w.checked[b.dataset.v]; return rerender(); }
+  if (act === 'voice-record') return captureToggle(b, {kind:'voix', week:w.week, surah:w.surah, verse:w.i}, async blob => { if (voiceWork === w) { w.blob = blob; rerender(); } });
+  if (act === 'voice-download') { b.disabled = true; try { await prepareOreille(); if (voiceWork === w) rerender(); } catch (_) { if (b.isConnected) b.textContent = 'Téléchargement impossible · réessaie'; } return; }
+  if (act === 'voice-verify' && w.blob) { b.disabled = true; try { const m = await prepareOreille(), pcm = await m.decodeToPcm16k(await w.blob.arrayBuffer()), t = await m.transcribe(pcm.pcm), ay = state.ayahsBySurah[w.surah][w.i-1], result = m.compare([{a:w.i,text:ay[4]}], t.text, {basmalaInText:w.surah===1 && w.i===1}); w.result = `<div class="rec-verse">${result.words.map(x => `<span class="rw ${esc(x.status)}">${esc(x.w)}</span>`).join(' ')}</div><p>${result.score} %</p>`; if (voiceWork === w) rerender(); } catch (_) { if (b.isConnected) b.textContent = 'Analyse indisponible'; } return; }
+  if (act === 'voice-next') { cancelNewCapture(); clearVoiceUrl(); w.verses.push(w.i); Object.keys(w.evals).forEach(k => { if (w.checked[k]) w.evals[k]++; }); if (w.i < state.ayahsBySurah[w.surah].length) { w.i++; w.checked = {}; w.blob = null; w.result = ''; return renderVoiceSession(); } state.vp.sessions.push({ d:todayKey(), week:w.week, surah:w.surah, verses:w.verses, evals:w.evals }); saveVoice(); markVoiceDay(); openSheet(sheetHead('Séance faite') + `<div class="summary"><p>${w.verses.length} versets travaillés</p><p>Rythme : ${w.evals.rythme} · Lettres : ${w.evals.lettres} · Souffle : ${w.evals.souffle}</p><p>Ta voix d’aujourd’hui est la référence de demain.</p><button class="btn" data-act="close">Fermer</button></div>`, true); voiceWork = null; }
+}
+async function openVoixJournal(confirmId = '') {
+  const all = [...(await idbAll('voix') || []), ...(await idbAll('reference') || [])].sort((a,b) => a.week - b.week || b.at.localeCompare(a.at));
+  const refs = all.filter(x => x.kind === 'reference').sort((a,b) => a.week - b.week || a.at.localeCompare(b.at));
+  let html = sheetHead('Journal de voix');
+  if (refs.length > 1) html += `<div class="card"><p>Semaine ${refs[0].week} → semaine ${refs[refs.length-1].week} : écoute les deux à la suite</p><div class="voice-chips"><button class="chip" data-vact="record-play" data-id="${esc(refs[0].id)}">Semaine ${refs[0].week}</button><button class="chip" data-vact="record-play" data-id="${esc(refs[refs.length-1].id)}">Dernière</button></div></div>`;
+  if (!all.length) html += '<p>Aucun enregistrement encore. Ta première séance les crée.</p>';
+  let week = null; all.forEach(x => { if (week !== x.week) { week = x.week; html += `<h3>Semaine ${week} · ${esc(state.surahInfo[x.surah]?.tr || 'Al-Fatiha')}</h3>`; } html += `<div class="srow"><span class="t"><b>${esc(frDate(x.at.slice(0,10)))} · ${x.kind === 'reference' ? 'Référence' : 'Verset ' + x.verse}</b><small>${Math.floor(x.seconds / 60)}:${pad(x.seconds % 60)}</small></span><button class="link" data-vact="record-play" data-id="${esc(x.id)}">Écouter</button><button class="link" data-vact="record-ask" data-id="${esc(x.id)}">Supprimer</button></div>${confirmId === x.id ? `<p>Supprimer vraiment ? <button class="link" data-vact="record-delete" data-id="${esc(x.id)}">Oui</button> <button class="link" data-vact="voix-journal">Non</button></p>` : ''}`; });
+  openSheet(html + '<button class="link" data-vact="voix-home">Retour à l’atelier</button>', true);
+}
+function openVoixReference() { const w = voiceWeek(); openSheet(sheetHead('Ma Fatiha de référence', 'Semaine ' + w) + `<p>Une fois par semaine, récite Al-Fatiha en entier, sans t’arrêter. Tu ne la juges pas aujourd’hui : tu la gardes pour la réécouter dans quatre semaines.</p><button class="btn" data-vact="reference-record">${state.vp.reference[w] ? 'Faite · Réenregistrer' : 'Enregistrer la référence de la semaine ' + w}</button><p class="note" id="voiceNote"></p><button class="link" data-vact="voix-home">Retour à l’atelier</button>`, true); }
+function tellChoices(id) { return `<p>À qui ?</p><div class="voice-chips">${['ma femme','ma mère','la famille','des amis','moi seul'].map(to => `<button class="chip" data-vact="tell-to" data-id="${esc(id)}" data-to="${esc(to)}">${esc(to)}</button>`).join('')}</div>`; }
+function recordTell(id, to, rect) { const k = todayKey(), r = dayRec(k); if (!state.ip.read[id]) { state.ip.read[id] = k; r.story = id; } state.ip.told[id] = k; state.ip.tells ||= {}; const old = state.ip.tells[id] || {count:0,to:[]}, count = old.count || 0; state.ip.tells[id] = {count:count+1,last:k,to:[...(old.to || []),to],next:addDays(k,[1,7,30][Math.min(count,2)])}; r.told = true; saveIslam(r); toast('Racontée à ' + to + '.'); burst(rect); }
+function openRaconteur() {
+  const list = stories(), epochs = [...(state.islam?.epochs || [])].sort((a,b) => (a.order || 0) - (b.order || 0)), ids = new Set(epochs.map(x => x.id)), due = list.filter(x => state.ip.tells?.[x.id]?.next <= todayKey());
+  const group = (epoch, title, sub) => { const items = list.filter(x => epoch ? x.epoch === epoch : !ids.has(x.epoch)).sort((a,b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.title.localeCompare(b.title)); if (!items.length) return ''; return `<section><p class="eyebrow">${esc(title)}</p><p class="note">${esc(sub || '')}</p><div class="list">${items.map(x => `<button class="srow" data-vact="story2" data-id="${esc(x.id)}"><span class="story-dot ${state.ip.told[x.id] ? 'told' : state.ip.read[x.id] ? 'read' : ''}">${state.ip.told[x.id] ? '✓' : ''}</span><span class="t"><b>${esc(x.title)}</b><small>${esc(x.who || '')}</small></span>${x.short ? '<span class="chip">1 min</span>' : ''}</button>`).join('')}</div></section>`; };
+  openSheet(sheetHead('Raconteur', list.length + ' histoires · ' + Object.keys(state.ip.told).length + ' racontées') + `<p>${Object.keys(state.ip.read).length} lues · ${Object.keys(state.ip.told).length} racontées sur ${list.length}</p><div class="bar"><i style="width:${list.length ? Math.min(100, 100 * Object.keys(state.ip.read).length / list.length) : 0}%"></i></div>` + (due.length ? `<div class="card"><h3>À re-raconter</h3>${due.slice(0,3).map(x => `<button class="srow" data-vact="story2" data-id="${esc(x.id)}"><span class="t"><b>${esc(x.title)}</b><small>Raconte-la encore une fois, à quelqu’un d’autre</small></span></button>`).join('')}</div>` : '') + epochs.map(x => group(x.id,x.title,x.sub)).join('') + group(null,'Autres',''), true);
+}
+async function openStory2(id, segment, choose = false) {
+  const s = storyById(id); if (!s) return; const view = storyView = {id, segment:segment || (s.short ? 'short' : 'text')};
+  if (view.segment === 'text' && !state.ip.read[id]) markStory(id);
+  const records = (await idbAll('recit') || []).filter(x => x.storyId === id).sort((a,b) => b.at.localeCompare(a.at)); if (storyView !== view) return;
+  const tell = state.ip.tells?.[id], body = view.segment === 'short' ? `<div class="story"><p>${esc(s.short)}</p></div>` : view.segment === 'text' ? storyBody(s) : s.fil ? Object.entries({situation:'Situation',tension:'Tension',bascule:'Bascule',lecon:'Leçon'}).map(([k,label]) => `<div class="tell-point"><b>${label}</b><p>${esc(s.fil[k] || '')}</p></div>`).join('') : (s.points || []).map(x => `<div class="tell-point">${esc(x)}</div>`).join('');
+  openSheet(sheetHead(s.title, (s.era || '') + ' · ' + (s.who || '')) + `<div class="segs voice-chips">${[['short','1 min'],['text','5 min'],['fil','Le fil']].filter(([k]) => k !== 'short' || s.short).map(([k,label]) => `<button class="seg ${view.segment === k ? 'on' : ''}" data-vact="story-seg" data-id="${esc(id)}" data-v="${k}">${label}</button>`).join('')}</div>${body}<button class="link" data-vact="raconteur-back">Retour à la frise</button><h3>Raconter</h3>${choose ? tellChoices(id) : `<button class="btn" data-vact="tell-ask" data-id="${esc(id)}">Je l’ai racontée</button>`}${tell ? `<p>Racontée ${tell.count} fois · dernière le ${esc(frDate(tell.last))} à ${esc(tell.to[tell.to.length-1])} · la prochaine fois : ${esc(frDate(tell.next))}</p>` : ''}<button class="link" data-vact="story-record" data-id="${esc(id)}">M’enregistrer en train de la raconter</button><p class="note" id="storyRecordNote"></p>${records[0] ? `<button class="link" data-vact="record-play" data-id="${esc(records[0].id)}">Écouter mon récit (${esc(frDate(records[0].at.slice(0,10)))})</button>` : ''}`, true);
+}
+$('#sheet').addEventListener('click', async e => {
+  const b = e.target.closest('[data-vact]'); if (!b) return; const act = b.dataset.vact, id = b.dataset.id;
+  if (newCapture && !['voice-record','reference-record','story-record'].includes(act)) cancelNewCapture();
+  if (act === 'intro') return openVoix(true);
+  if (act === 'restart') { state.vp.startedAt = todayKey(); saveVoice(); return openVoix(); }
+  if (act === 'start') { audioRate = state.vp.slow ? .8 : 1; return startVoiceSession(); }
+  if (act === 'voix-home') return openVoix();
+  if (act === 'voix-journal') return openVoixJournal();
+  if (act === 'voix-reference') return openVoixReference();
+  if (act === 'reference-record') return captureToggle(b, {kind:'reference',week:voiceWeek(),surah:1}, async (_, rec) => { if (rec) { state.vp.reference[rec.week] = rec.id; saveVoice(); toast('Référence gardée.'); } openVoixReference(); });
+  if (act === 'record-play') { const x = await idbGet(id); if (x?.blob) { if (!recPlayer.paused && recPlayer.dataset.id === id) { clearVoiceUrl(); recPlayer.dataset.id = ''; } else { recPlayer.dataset.id = id; playVoiceBlob(x.blob); } } return; }
+  if (act === 'record-ask') return openVoixJournal(id);
+  if (act === 'record-delete') { await idbDel(id); Object.keys(state.vp.reference).forEach(k => { if (state.vp.reference[k] === id) delete state.vp.reference[k]; }); saveVoice(); return openVoixJournal(); }
+  if (act === 'raconteur-back') return openRaconteur();
+  if (act === 'story2') return openStory2(id);
+  if (act === 'story-seg') return openStory2(id,b.dataset.v);
+  if (act === 'tell-ask') return openStory2(id, storyView?.segment, true);
+  if (act === 'tell-to') { recordTell(id,b.dataset.to,b.getBoundingClientRect()); if (storyView?.id === id) return openStory2(id,storyView.segment); return closeSheet(); }
+  if (act === 'story-record') return captureToggle(b, {kind:'recit',storyId:id}, async () => { if (storyView?.id === id) openStory2(id,storyView.segment); });
+  if (act.startsWith('voice-')) return voiceClick(b);
 });
 
 bootDb();

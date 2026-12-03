@@ -1,14 +1,14 @@
 /* La coquille change à chaque version ; les ressources lourdes restent en cache. */
-const COQUILLE = 'mon-coran-20261203-2157-a24dc4';
+const COQUILLE = 'mon-coran-20261203-2256-cc9b5e';
 const LOURD = 'mon-coran-lourd';
 const POLICES = 'mon-coran-polices';
 const FICHIERS = ['./', 'index.html', 'app.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/icon.svg', 'oreille.js',
   'vendor/transformers.min.js', 'data/quran.json', 'data/sourates.json',
-  'data/cues.json', 'data/islam.json', 'data/tajwid.json', 'data/versets.json'];
+  'data/cues.json', 'data/voix.json', 'data/islam.json', 'data/tajwid.json', 'data/versets.json'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(COQUILLE).then(cache => cache.addAll(FICHIERS)));
+  event.waitUntil(caches.open(COQUILLE).then(async cache => { await cache.addAll(FICHIERS.filter(f => f !== 'data/voix.json')); try { await cache.add('data/voix.json'); } catch (_) {} }));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
