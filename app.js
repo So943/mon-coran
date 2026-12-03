@@ -115,7 +115,8 @@ function dueSurahs() {
   return Object.keys(state.memo).map(Number).filter(n => state.memo[n].status === 'known' && state.memo[n].nextReview && state.memo[n].nextReview <= t).sort((a, b) => a - b);
 }
 const pagesReadCount = () => Object.keys(state.progress.pagesRead || {}).length;
-const hasAudio = n => Array.isArray(state.cues[n]) && state.cues[n].length > 1;
+const hasLocalAudio = n => Array.isArray(state.cues[n]) && state.cues[n].length > 1; // sourate embarquée (hors ligne)
+const hasAudio = n => !!state.surahInfo[n]; // toute sourate a le son : embarquée, sinon en ligne verset par verset
 function weekKeys() { const d = new Date(); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); const k0 = key(d); return Array.from({ length: 7 }, (_, i) => addDays(k0, i)); }
 
 /* ---------- rendu ---------- */
@@ -135,7 +136,7 @@ function renderDailyVerse() {
   box.hidden = false;
   box.innerHTML = `<div class="ornament" aria-hidden="true"></div><div class="lbl">Le verset du jour</div><div class="verse-daily-ar" dir="rtl">${ay.slice(v.a-1,v.b).map(a => esc(a[4]) + ' <span class="vmark">۝' + arNum(a[1]) + '</span>').join(' ')}</div><p class="verse-daily-fr">${esc(v.fr)}</p><div class="verse-ref">${esc(si.tr)} · ${v.s}:${v.a}${v.b !== v.a ? '–' + v.b : ''} · trad. Hamidullah</div><div class="hero-acts"><button class="listen" id="dailyListen">Écouter</button>${sensOf(v.s) ? '<button class="listen" id="dailySens">Le sens de la sourate</button>' : ''}</div>`;
   if ($('#dailySens')) $('#dailySens').onclick = () => openSens(v.s);
-  $('#dailyListen').onclick = () => { if (!hasAudio(v.s) || !state.cues[v.s][v.b]) { toast('Audio indisponible'); return; } const play = i => playVerse(v.s,i,1,null, i < v.b ? () => play(i+1) : null); play(v.a); };
+  $('#dailyListen').onclick = () => { if (!hasAudio(v.s)) { toast('Audio indisponible'); return; } const play = i => playVerse(v.s,i,1,null, i < v.b ? () => play(i+1) : null); play(v.a); };
 }
 
 function renderToday() {
@@ -199,7 +200,7 @@ function renderRead() {
 
 function renderTrain() {
   renderRecite();
-  $('#panEcho').innerHTML = '<p class="note">Husary lit le verset, tu le répètes dans le silence, il le relit</p><div class="list">' + ORDER.filter(n => hasAudio(n) && state.surahInfo[n]).map(n => { const s = state.surahInfo[n]; return '<button class="srow" data-echo="' + n + '"><span class="t"><b>' + esc(s.fr) + '</b><small>' + s.count + ' versets</small></span><span class="ar">' + esc(s.ar) + '</span></button>'; }).join('') + '</div>';
+  $('#panEcho').innerHTML = '<p class="note">Al-Dosari lit le verset, tu le répètes dans le silence, il le relit</p><div class="list">' + ORDER.filter(n => hasAudio(n) && state.surahInfo[n]).map(n => { const s = state.surahInfo[n]; return '<button class="srow" data-echo="' + n + '"><span class="t"><b>' + esc(s.fr) + '</b><small>' + s.count + ' versets</small></span><span class="ar">' + esc(s.ar) + '</span></button>'; }).join('') + '</div>';
   ['memo', 'tajwid', 'echo', 'recite'].forEach(seg => { $('#pan' + seg[0].toUpperCase() + seg.slice(1)).hidden = state.seg !== seg; });
   $$('[data-seg]').forEach(b => { b.classList.toggle('on', b.dataset.seg === state.seg); b.setAttribute('aria-pressed', String(b.dataset.seg === state.seg)); });
   if (state.tajwid) $('#panTajwid').innerHTML = '<div class="list">' + (state.tajwid.rules || []).map(r => '<button class="srow" data-rule="' + esc(r.id) + '"><span class="t"><b>' + esc(r.name) + '</b><small>' + esc(r.short) + '</small></span><span class="i">' + ICO.right + '</span></button>').join('') + '</div>';
@@ -464,7 +465,7 @@ function renderEcho() {
   const s = state.surahInfo[e.n], ay = state.ayahsBySurah[e.n][e.i - 1];
   $('#sheet').innerHTML = sheetHead(s.fr, 'Verset ' + e.i + ' / ' + s.count) +
     '<div class="verse-box"><div class="ar">' + esc(ay[4]) + '</div></div><div class="thick-track"><div id="echoFill" class="thick-fill" style="width:' + (e.phase === 'done' ? 100 : 0) + '%"></div></div><p class="note" role="status">' +
-    ({ idle: 'Prêt à écouter', listen: 'Écoute Husary', repeat: 'À toi', again: 'Écoute encore', done: 'Verset terminé' }[e.phase]) +
+    ({ idle: 'Prêt à écouter', listen: 'Écoute Al-Dosari', repeat: 'À toi', again: 'Écoute encore', done: 'Verset terminé' }[e.phase]) +
     '</p><button class="btn" data-act="echo-play">' + (e.phase === 'idle' ? 'Écouter' : e.phase === 'done' ? 'Rejouer' : 'Recommencer') + '</button>' +
     (e.phase === 'done' ? '<button class="btn ghost" data-act="echo-next" style="margin-top:10px">' + (e.i === s.count ? 'Terminer' : 'Suivant') + '</button>' : '') +
     (sensOf(e.n) ? '<p class="sens-row"><button class="sens-link" data-act="sens" data-n="' + e.n + '" data-from="echo">✦ Le sens de la sourate</button></p>' : '');
@@ -475,7 +476,7 @@ function echoListen() {
   playVerse(e.n, e.i, 1, null, () => {
     if (state.echo !== e) return;
     e.phase = 'repeat'; renderEcho();
-    const duration = (state.cues[e.n][e.i] - state.cues[e.n][e.i - 1]) * 1000, start = Date.now();
+    const duration = verseDuration(e.n, e.i) * 1000, start = Date.now();
     const update = () => {
       if (state.echo !== e) { clearInterval(state.echoTimer); return; }
       const left = Math.max(0, 1 - (Date.now() - start) / duration);
@@ -531,7 +532,7 @@ function renderSensList() {
 function openRule(id) {
   const r = state.tajwid?.rules.find(r => r.id === id); if (!r) return;
   openSheet(sheetHead(r.name) + '<p class="mushaf">' + esc(r.ar) + '</p>' +
-    [["Ce que c'est", r.what], ['Comment le dire', r.how], ['Écoute chez Husary', r.listen]].map(([h, t]) => '<h3>' + h + '</h3><p>' + esc(t) + '</p>').join('') +
+    [["Ce que c'est", r.what], ['Comment le dire', r.how], ['Écoute chez Al-Dosari', r.listen]].map(([h, t]) => '<h3>' + h + '</h3><p>' + esc(t) + '</p>').join('') +
     r.examples.map(e => {
       const ay = state.ayahsBySurah[e.s]?.[e.a - 1], si = state.surahInfo[e.s]; if (!ay || !si) return '';
       return '<p class="mushaf">' + ay[4].split(' ').map((w, i) => e.w.includes(i) ? '<mark class="hl">' + esc(w) + '</mark>' : esc(w)).join(' ') + '</p><p class="note">Sourate ' + esc(si.fr) + ' (' + e.s + '), verset ' + e.a + '</p><p class="note">' + esc(e.hl) + ' · ' + esc(e.why) + '</p>' +
@@ -551,7 +552,7 @@ function renderMemo() {
     const due = st === 'known' && m.nextReview && m.nextReview <= t;
     const chip = due ? '<span class="chip due">À réviser</span>' : st === 'known' ? '<span class="chip known">Sue</span>' : st === 'learning' ? `<span class="chip">${h}/${s.count}</span>` : '<span class="chip todo">À apprendre</span>';
     const pct = st === 'known' ? 100 : Math.round(100 * h / s.count);
-    const sub = st === 'known' && m.nextReview ? `révision ${m.nextReview <= t ? 'à faire' : 'le ' + frDate(m.nextReview)}` : `${esc(s.fr)} · ${s.count} verset${s.count > 1 ? 's' : ''}${hasAudio(n) ? '' : ' · sans audio'}`;
+    const sub = st === 'known' && m.nextReview ? `révision ${m.nextReview <= t ? 'à faire' : 'le ' + frDate(m.nextReview)}` : `${esc(s.fr)} · ${s.count} verset${s.count > 1 ? 's' : ''}${hasLocalAudio(n) ? '' : ' · audio en ligne'}`;
     return `<button class="srow" data-n="${n}"><span class="n">${n}</span><span class="t"><b>${esc(s.tr)}</b><small>${sub}</small><span class="bar"><i style="width:${pct}%"></i></span></span>${chip}<span class="ar">${esc(s.ar.replace(/^سُورَةُ\s*/, ''))}</span></button>`;
   }).join('');
   $('#surahList').innerHTML = html || '<p class="empty">Rien dans cette liste pour l\'instant.</p>';
@@ -636,7 +637,7 @@ $('#mushaf').addEventListener('click', e => {
   if (state.sel && state.sel[0] === s && state.sel[1] === a && !player.paused) { stopAudio(); return; }
   state.sel = [s, a];
   $$('#mushaf .ayah').forEach(x => x.classList.toggle('on', x === sp));
-  if (hasAudio(s)) playVerse(s, a, 1, sp); else toast('Pas de son pour cette sourate');
+  playVerse(s, a, 1, sp);
 });
 $('#btnRead').addEventListener('click', markPageRead);
 $('#train .segs').addEventListener('click', e => { const b = e.target.closest('[data-seg]'); if (b) { state.seg = b.dataset.seg; renderTrain(); } });
@@ -661,16 +662,39 @@ function markPageRead() {
 }
 
 /* ---------- audio ---------- */
+const RECITANT = 'Yasser_Ad-Dussary_128kbps'; // everyayah.com, un mp3 par verset (SSSAAA.mp3)
 const player = $('#player');
-const blobs = {};
+const blobs = {};          // sourates embarquées : n → URL blob (null si KO)
+const remote = new Map();  // versets en ligne : 'n:i' → URL blob, les 60 derniers gardés en mémoire (le service worker garde le reste)
 let seg = null, loopLeft = 0, raf = 0, playingEl = null, loopTimer = 0;
+const pad3 = x => String(x).padStart(3, '0');
+const verseUrl = (n, i) => `https://everyayah.com/data/${RECITANT}/${pad3(n)}${pad3(i)}.mp3`;
 async function preloadAudio(n) {
-  if (!hasAudio(n)) return null;
+  if (!hasLocalAudio(n)) return null;
   if (blobs[n] !== undefined) return blobs[n];
   try { const r = await fetch(`data/audio/${n}.mp4`); if (!r.ok) throw new Error(r.status); blobs[n] = URL.createObjectURL(await r.blob()); }
   catch (e) { console.warn('audio', n, e); blobs[n] = null; }
   return blobs[n];
 }
+async function fetchVerse(n, i) {
+  const k = n + ':' + i;
+  if (remote.has(k)) { const u = remote.get(k); remote.delete(k); remote.set(k, u); return u; }
+  try {
+    const r = await fetch(verseUrl(n, i)); if (!r.ok) throw new Error(r.status);
+    const u = URL.createObjectURL(await r.blob());
+    remote.set(k, u);
+    if (remote.size > 60) { const [k0, u0] = remote.entries().next().value; remote.delete(k0); URL.revokeObjectURL(u0); }
+    return u;
+  } catch (e) {
+    console.warn('audio en ligne', n, i, e);
+    return navigator.onLine === false ? null : verseUrl(n, i); // sans CORS sur ce verset : le lecteur lit l'URL directement
+  }
+}
+function verseDuration(n, i) {
+  const c = state.cues[n]; if (c && c[i] !== undefined) return c[i] - c[i - 1];
+  return isFinite(player.duration) && player.duration > 0 ? player.duration : 5;
+}
+player.addEventListener('error', () => { if (seg) { toast(hasLocalAudio(seg.n) ? 'Le son n\'a pas pu être lu' : 'Vérifie ta connexion : cette sourate se lit en ligne'); stopAudio(); } });
 function stopAudio() {
   state.audioRequest++; state.onSegEnd = null;
   cancelAnimationFrame(raf); clearTimeout(loopTimer); seg = null; loopLeft = 0;
@@ -682,15 +706,26 @@ function setPlayUi(on) { const b = $('#pPlay'); if (b) b.classList.toggle('on', 
 async function playVerse(n, i, times, el, onEnd = null) {
   stopAudio();
   const request = state.audioRequest;
-  let url = blobs[n]; if (url === undefined) url = await preloadAudio(n);
+  const local = hasLocalAudio(n), info = state.surahInfo[n];
+  if (!info || i < 1 || i > info.count) return;
+  let url, segment;
+  if (local) {
+    url = blobs[n]; if (url === undefined) url = await preloadAudio(n);
+    const c = state.cues[n]; if (!c || c[i] === undefined) return;
+    segment = { n, i, start: c[i - 1], end: c[i] };
+  } else {
+    if (navigator.onLine === false) { toast('Connecte-toi à internet : cette sourate se lit en ligne'); return; }
+    url = await fetchVerse(n, i);
+    segment = { n, i, start: 0, end: Infinity }; // un fichier par verset : on lit jusqu'à la fin
+    if (i < info.count) fetchVerse(n, i + 1); // le verset suivant se charge pendant celui-ci
+  }
   if (request !== state.audioRequest) return;
-  if (!url) { toast('Audio indisponible'); return; }
-  const c = state.cues[n]; if (!c || c[i] === undefined) return;
+  if (!url) { toast(local ? 'Audio indisponible' : 'Vérifie ta connexion : cette sourate se lit en ligne'); return; }
   if (player.src !== url) { player.src = url; player.load(); }
-  if (player.readyState < 1) await new Promise(res => { const done = () => res(); player.addEventListener('loadedmetadata', done, { once: true }); setTimeout(done, 1500); });
+  if (player.readyState < 1) await new Promise(res => { const done = () => res(); player.addEventListener('loadedmetadata', done, { once: true }); setTimeout(done, local ? 1500 : 8000); });
   if (request !== state.audioRequest) return;
   state.onSegEnd = onEnd;
-  seg = { n, i, start: c[i - 1], end: c[i] }; loopLeft = Math.max(0, times - 1);
+  seg = segment; loopLeft = Math.max(0, times - 1);
   if (el) { playingEl = el; el.classList.add('playing'); }
   seekPlay();
 }
@@ -778,7 +813,7 @@ function renderSettings() {
     <div class="field"><label>Taille du texte arabe</label><input id="arabicSize" type="range" min="0.9" max="1.4" step="0.1" value="${Number(s.fs)||1}"></div>
     <div class="field"><label>Objectif</label><input type="text" id="goalLabel" value="${esc(s.goalLabel || '')}" placeholder="Ramadan 2027" maxlength="40"></div>
     <div class="field"><label>Date de l'objectif</label><input type="date" id="goalDate" value="${esc(s.goalDate || '')}"></div>
-    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, Al-Husary via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-1831-bd507a</p><p class="note">Récitant : Mahmoud Khalil Al-Husary (murattal), pour Al-Fatiha, Al-Mulk et le Juz ʻAmma. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
+    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, récitation de Yasser Al-Dosari via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-2157-a24dc4</p><p class="note">Récitant : Yasser Al-Dosari (murattal). Al-Fatiha, Al-Mulk et le Juz ʻAmma sont dans l'appli et s'écoutent hors ligne ; les 75 autres sourates se lisent en ligne, verset par verset, et chaque verset entendu reste en cache. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
     <p class="note">${state.dbState === 'none' ? 'Rien n\'est enregistré hors de claude.ai.' : state.dbState === 'ready' ? 'Données enregistrées dans la page.' : 'Connexion aux données…'}</p>`;
 }
 
@@ -819,7 +854,7 @@ function renderPractice() {
     <div class="row"><button class="btn plain" data-act="prev" ${p.i <= 1 ? 'disabled' : ''}>◀ Précédent</button><button class="btn plain" data-act="next" ${p.i >= s.count ? 'disabled' : ''}>Suivant ▶</button></div>
     ${sensOf(p.n) ? `<p class="sens-row"><button class="sens-link" data-act="sens" data-n="${p.n}" data-from="practice">✦ Le sens de la sourate</button></p>` : ''}
     ${surahStatus(p.n) === 'known' ? '' : '<button class="link" data-act="known">Je connais déjà toute la sourate</button>'}`;
-  $('#pSub').textContent = `Verset ${p.i} / ${s.count} · ${p.mode === 'review' ? 'révision' : 'apprentissage'}${hasAudio(p.n) ? '' : ' · sans audio'}`;
+  $('#pSub').textContent = `Verset ${p.i} / ${s.count} · ${p.mode === 'review' ? 'révision' : 'apprentissage'}${hasLocalAudio(p.n) ? '' : ' · audio en ligne'}`;
 }
 function grade(ok) {
   const p = state.practice; if (!p) return;

@@ -1,5 +1,5 @@
 /* La coquille change à chaque version ; les ressources lourdes restent en cache. */
-const COQUILLE = 'mon-coran-20261203-1831-bd507a';
+const COQUILLE = 'mon-coran-20261203-2157-a24dc4';
 const LOURD = 'mon-coran-lourd';
 const POLICES = 'mon-coran-polices';
 const FICHIERS = ['./', 'index.html', 'app.js', 'manifest.webmanifest',
@@ -29,6 +29,8 @@ self.addEventListener('fetch', event => {
     nom = /^(data\/audio|model|ort)\//.test(chemin) ? LOURD : COQUILLE;
   } else if (['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) {
     nom = POLICES;
+  } else if (url.hostname === 'everyayah.com') {
+    nom = LOURD; // versets en ligne (sourates non embarquées) : chaque verset entendu reste en cache
   }
   if (!nom) return;
   event.respondWith(caches.open(nom).then(async cache => {

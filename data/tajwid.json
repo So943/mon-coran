@@ -1,5 +1,5 @@
 {
-  "source": "Fiches écrites par l'assistant le 02/12/2026 d'après les règles classiques du tajwid (riwâya de Hafs 'an 'Âsim) ; exemples pris dans le texte Tanzil Uthmani de data/quran.json, dans les sourates qui ont l'audio de Husary ; index des mots vérifiés par script (build/check-tajwid.py). w = index (base 0) des mots à surligner dans le verset.",
+  "source": "Fiches écrites par l'assistant le 02/12/2026 d'après les règles classiques du tajwid (riwâya de Hafs 'an 'Âsim) ; exemples pris dans le texte Tanzil Uthmani de data/quran.json, dans les sourates embarquées dans l'appli (audio de Yasser Al-Dosari depuis le 03/12/2026, Husary avant) ; index des mots vérifiés par script (build/check-tajwid.py). w = index (base 0) des mots à surligner dans le verset.",
   "rules": [
     {
       "id": "ghunna",
@@ -8,7 +8,7 @@
       "short": "Le son nasal, tenu deux temps, sur nûn et mîm doublés",
       "what": "Quand un nûn (ن) ou un mîm (م) porte une shadda (le petit w qui double la lettre), le son passe par le nez et se tient deux temps, comme deux battements de doigt.",
       "how": "Pose la langue pour le nûn (ou ferme les lèvres pour le mîm), laisse le son sortir par le nez, compte un, deux, puis relâche sur la voyelle. Trop court, la lettre sonne sèche ; trop long, elle traîne.",
-      "listen": "Chez Husary, le nûn de ٱلنَّاسِ et celui de إِنَّ sonnent longs et nasaux : c'est la ghunna.",
+      "listen": "À l'écoute, le nûn de ٱلنَّاسِ et celui de إِنَّ sonnent longs et nasaux : c'est la ghunna.",
       "examples": [
         { "s": 114, "a": 1, "w": [3], "hl": "ٱلنَّاسِ", "why": "nûn avec shadda : ghunna de deux temps" },
         { "s": 114, "a": 6, "w": [1], "hl": "ٱلْجِنَّةِ", "why": "nûn doublé au milieu du mot" },
@@ -94,7 +94,7 @@
       "short": "Le rebond des cinq lettres ق ط ب ج د quand elles n'ont pas de voyelle",
       "what": "Quand une des cinq lettres de « qutb jad » (ق ط ب ج د) est sâkin, au milieu ou à la fin d'un mot où l'on s'arrête, on la fait rebondir : un petit écho sans voyelle précise. Le rebond est plus fort à la fin d'un mot, encore plus si la lettre porte une shadda.",
       "how": "Bloque la lettre, puis relâche-la d'un coup, sans ajouter de « e » ni de « a » : يَلِدْ se dit « yalid' » avec un petit claquement, pas « yalide ».",
-      "listen": "Chez Husary, la fin de ٱلْفَلَقِ claque nettement sur le qâf ; يَلِدْ et يُولَدْ rebondissent sur le dâl.",
+      "listen": "À l'écoute, la fin de ٱلْفَلَقِ claque nettement sur le qâf ; يَلِدْ et يُولَدْ rebondissent sur le dâl.",
       "examples": [
         { "s": 112, "a": 3, "w": [1, 3], "hl": "يَلِدْ … يُولَدْ", "why": "dâl sâkin en fin de mot : rebond" },
         { "s": 113, "a": 1, "w": [3], "hl": "ٱلْفَلَقِ", "why": "à l'arrêt, le qâf devient sâkin et rebondit" },
@@ -109,7 +109,7 @@
       "short": "Deux temps pour l'allongement naturel, quatre à cinq devant une hamza, six devant une shadda",
       "what": "Les trois lettres d'allongement (ا و ي sans voyelle, précédées de la voyelle qui leur correspond) se tiennent deux temps : c'est le madd naturel. Si une hamza suit dans le même mot (madd muttasil), on tient quatre ou cinq temps ; si la hamza ouvre le mot suivant (madd munfasil), quatre ou cinq temps aussi ; devant une shadda (madd lâzim), six temps. Le texte Uthmani met un petit tilde (ٓ) au-dessus des allongements longs.",
       "how": "Compte en battant du doigt : un-deux pour le naturel, un-deux-trois-quatre pour le tilde, un à six pour ٱلضَّآلِّينَ. L'erreur courante : allonger ce qui n'a pas de tilde et raccourcir ce qui en a.",
-      "listen": "جَآءَ chez Husary s'étire quatre temps ; لَآ أَعْبُدُ aussi ; ٱلضَّآلِّينَ dure six temps, c'est le plus long de la Fâtiha.",
+      "listen": "جَآءَ s'étire quatre temps ; لَآ أَعْبُدُ aussi ; ٱلضَّآلِّينَ dure six temps, c'est le plus long de la Fâtiha.",
       "examples": [
         { "s": 110, "a": 1, "w": [1], "hl": "جَآءَ", "why": "madd muttasil : allongement et hamza dans le même mot, quatre à cinq temps" },
         { "s": 109, "a": 2, "w": [0, 1], "hl": "لَآ أَعْبُدُ", "why": "madd munfasil : la hamza ouvre le mot suivant, quatre à cinq temps" },
@@ -169,7 +169,7 @@
       "short": "Le petit alif ٱ se dit quand on commence, se tait quand on enchaîne",
       "what": "L'alif surmonté du petit signe (ٱ) est une hamza de liaison : on la prononce « a » (ou « i », « ou » selon le mot) seulement si l'on commence par ce mot ; quand on enchaîne avec le mot précédent, elle disparaît et l'on lie directement.",
       "how": "ٱلْحَمْدُ en début de verset : « al-hamdou ». بِسْمِ ٱللَّهِ : « bismi-llâhi », pas « bismi allâhi ». Pour ٱرْجِعِ après ثُمَّ : « thoumma-rjiʿi ».",
-      "listen": "Husary lie بِسْمِ ٱللَّهِ sans rupture ; quand il reprend un verset par ٱلْحَمْدُ, le « a » s'entend.",
+      "listen": "Le récitant lie بِسْمِ ٱللَّهِ sans rupture ; quand il reprend un verset par ٱلْحَمْدُ, le « a » s'entend.",
       "examples": [
         { "s": 1, "a": 2, "w": [0], "hl": "ٱلْحَمْدُ", "why": "en début de verset : la hamza se prononce, « al »" },
         { "s": 1, "a": 1, "w": [0, 1], "hl": "بِسْمِ ٱللَّهِ", "why": "en liaison : la hamza disparaît, « bismi-llâhi »" },
@@ -183,7 +183,7 @@
       "short": "On s'arrête sur un sukûn ; le tanwîn fatha devient un alif ; les petits signes disent où",
       "what": "Quand on s'arrête sur un mot, sa dernière lettre perd sa voyelle (sukûn) ; un tanwîn fatha devient un « â » long ; une tâ' marbûta devient « h ». Les petits signes au-dessus du texte guident : ۚ arrêt permis, ۖ mieux vaut continuer, ۗ mieux vaut s'arrêter, ۘ arrêt obligatoire, ۙ interdit de s'arrêter.",
       "how": "Entraîne-toi sur la fin de chaque verset : coupe la voyelle finale (ٱلنَّاسِ → « an-nâs »), allonge le tanwîn fatha (عَمَلًا → « ʿamalâ »), rebondis sur les lettres de qalqala.",
-      "listen": "Husary s'arrête sur وَٱسْتَغْفِرْهُ (signe ۚ) avant de reprendre إِنَّهُ كَانَ تَوَّابًا, et termine « tawwâbâ » sur un alif long.",
+      "listen": "On peut s'arrêter sur وَٱسْتَغْفِرْهُ (signe ۚ) avant de reprendre إِنَّهُ كَانَ تَوَّابًا ; le récitant termine « tawwâbâ » sur un alif long.",
       "examples": [
         { "s": 110, "a": 3, "w": [3, 4], "hl": "وَٱسْتَغْفِرْهُ ۚ", "why": "le signe ۚ autorise l'arrêt ; la fin du mot devient « firh »" },
         { "s": 67, "a": 2, "w": [7, 8], "hl": "عَمَلًا ۚ", "why": "tanwîn fatha à l'arrêt : « ʿamalâ », un alif long" },
