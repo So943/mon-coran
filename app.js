@@ -12,7 +12,7 @@ const todayKey = () => key(new Date());
 const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return key(d); };
 const frDate = k => parseKey(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-const TITLES = { today: "Aujourd'hui", read: 'Coran', train: 'Entraînement', islam: 'Islam', progress: 'Progrès' };
+const TITLES = { today: "Aujourd'hui", read: 'Coran', entrainement: 'Entraînement', train: 'Entraînement', islam: 'Islam', progress: 'Progrès' };
 const ICO = {
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
@@ -28,7 +28,7 @@ const ICO = {
 };
 
 const state = {
-  islam: null, tajwid: null, ip: { read: {}, told: {}, hadithRead: {}, quiz: { asked: 0, right: 0 } },
+  islam: null, tajwid: null, ip: { read: {}, told: {}, hadithRead: {}, quiz: { asked: 0, right: 0, last: {} } },
   q: null, cues: {}, byPage: null, surahInfo: {}, ayahsBySurah: {},
   settings: { dose: 1, goalDate: '2027-02-08', goalLabel: 'Ramadan 2027', fs: 1 },
   progress: { cursor: 1, pagesRead: {} },
@@ -120,7 +120,7 @@ function weekKeys() { const d = new Date(); const dow = (d.getDay() + 6) % 7; d.
 
 /* ---------- rendu ---------- */
 function applyFs() { document.documentElement.style.setProperty('--fs', String(Number(state.settings.fs) || 1)); }
-function renderAll() { renderToday(); renderRead(); renderMemo(); renderTrain(); renderIslam(); renderProgress(); }
+function renderAll() { renderToday(); renderRead(); renderMemo(); renderTrain(); renderEntrainement(); renderIslam(); renderProgress(); }
 
 let firstSteps = true;
 function rosette(label) { return `<span class="rosette"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="26"/><rect x="7" y="7" width="26" height="26" transform="rotate(45 20 20)"/></svg><span>${label}</span></span>`; }
@@ -312,7 +312,6 @@ const stories = () => state.islam?.stories || [];
 const storyById = id => stories().find(s => s.id === id);
 const dailyItem = (items, read) => items.find(s => read[s.id] === todayKey()) || items.find(s => !read[s.id]);
 const dailyStory = () => dailyItem(stories(), state.ip.read);
-const oldStories = () => stories().filter(s => state.ip.read[s.id] && state.ip.read[s.id] < todayKey());
 function saveIslam(rec) {
   const k = todayKey(); state.days[k] = rec;
   write('islam/progress', state.ip); write('days/' + k, rec); renderAll();
@@ -338,30 +337,70 @@ function storyActions(s) {
   return '<button class="btn" data-act="' + (state.ip.read[s.id] ? 'tell' : 'story-read') + '" data-id="' + esc(s.id) + '">' + (state.ip.read[s.id] ? 'La raconter' : 'Lue') + '</button>' +
     (state.ip.told[s.id] === todayKey() ? '<p class="checked i">Racontée ' + ICO.check + '</p>' : '');
 }
+
+/* ---------- quiz d'entraînement : ouvert à tout moment, 10 questions par manche (histoires, sourates, tajwid) ---------- */
+const QUIZ_N = 10;
+const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function quizItem(id, kind, from, q, right, wrongs) {
+  const choices = shuffled([right, ...wrongs]);
+  return { id, kind, from, q, choices, ok: choices.indexOf(right) };
+}
+function quizPool() {
+  const pool = [];
+  stories().forEach(s => (s.quiz || []).forEach((q, i) => pool.push({ id: 'h:' + s.id + ':' + i, kind: 'Histoire', from: 'Histoire : ' + s.title, q: q.q, choices: q.choices, ok: q.ok })));
+  if (state.q) {
+    const all = state.q.surahs;
+    all.filter(x => ORDER.includes(x.n) || state.memo[x.n]).forEach(x => {
+      const others = shuffled(all.filter(y => y.n !== x.n && y.fr !== x.fr)).slice(0, 2);
+      pool.push(quizItem('s:' + x.n, 'Sourate', 'Sourate ' + x.n + ' · ' + x.tr, 'Que veut dire « ' + x.tr + ' » ?', x.fr, others.map(y => y.fr)));
+      const near = shuffled(all.filter(y => y.n !== x.n && Math.abs(y.n - x.n) <= 12)).slice(0, 2);
+      pool.push(quizItem('n:' + x.n, 'Sourate', x.tr + ' · ' + x.fr, 'Quelle sourate porte le numéro ' + x.n + ' ?', x.tr, near.map(y => y.tr)));
+    });
+  }
+  const rules = state.tajwid?.rules || [];
+  rules.forEach(r => { const others = shuffled(rules.filter(x => x.id !== r.id)).slice(0, 2); pool.push(quizItem('t:' + r.id, 'Tajwid', '', 'Quelle règle est-ce ? « ' + r.short + ' »', r.name, others.map(x => x.name))); });
+  return pool;
+}
+function quizPick(pool, n) {
+  const last = state.ip.quiz.last || {};
+  const rank = q => (last[q.id] === 0 ? 0 : last[q.id] === undefined ? 1 : 2) + Math.random() * .5; // ratées d'abord, puis jamais vues, puis réussies
+  return shuffled(pool).map(q => [rank(q), q]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+}
 function openQuiz() {
-  const old = oldStories(); if (old.length < 2) return;
-  const recent = old.filter(s => state.ip.read[s.id] >= addDays(todayKey(), -7));
-  const pool = (recent.length >= 2 ? recent : old).flatMap(s => s.quiz || []);
-  const unique = [...new Map(pool.map(q => [q.q, q])).values()];
-  for (let i = unique.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [unique[i], unique[j]] = [unique[j], unique[i]]; }
-  if (unique.length < 3) { toast('Pas encore assez de questions'); return; }
-  state.quiz = { questions: unique.slice(0, 3), i: 0, right: 0, answer: null, saved: false };
+  const pool = quizPool();
+  if (!pool.length) { toast('Contenu indisponible'); return; }
+  const byKind = k => pool.filter(q => q.kind === k);
+  let qs = [...quizPick(byKind('Histoire'), 5), ...quizPick(byKind('Sourate'), 3), ...quizPick(byKind('Tajwid'), 2)];
+  if (qs.length < QUIZ_N) qs = qs.concat(quizPick(pool.filter(q => !qs.includes(q)), QUIZ_N - qs.length));
+  state.quiz = { questions: shuffled(qs), i: 0, right: 0, answer: null, saved: false };
   openSheet('', true); renderQuiz();
 }
 function renderQuiz() {
-  const q = state.quiz; if (!q) return;
-  if (q.i === 3) {
+  const q = state.quiz; if (!q) return; const n = q.questions.length;
+  if (q.i >= n) {
     if (!q.saved) {
       q.saved = true; const rec = dayRec(todayKey());
-      state.ip.quiz.asked += 3; state.ip.quiz.right += q.right;
-      rec.quizAsked = (rec.quizAsked || 0) + 3; rec.quizRight = (rec.quizRight || 0) + q.right; saveIslam(rec);
+      state.ip.quiz.asked += n; state.ip.quiz.right += q.right;
+      rec.quizAsked = (rec.quizAsked || 0) + n; rec.quizRight = (rec.quizRight || 0) + q.right; saveIslam(rec);
     }
-    $('#sheet').innerHTML = sheetHead('Quiz terminé') + '<div class="summary"><div class="big">' + q.right + ' / 3</div></div><button class="btn" data-act="close">Fermer</button>'; return;
+    const verdict = q.right === n ? 'Sans faute.' : q.right >= n * .7 ? 'Bien. Les questions ratées reviendront en premier.' : 'Les questions ratées reviendront en premier.';
+    $('#sheet').innerHTML = sheetHead('Quiz terminé') + '<div class="summary"><div class="big">' + q.right + ' / ' + n + '</div><p>' + verdict + '</p></div><button class="btn" data-act="quiz">Encore ' + QUIZ_N + ' questions</button><button class="btn ghost" data-act="close">Fermer</button>'; return;
   }
-  const item = q.questions[q.i];
-  $('#sheet').innerHTML = sheetHead('Quiz de mémoire', 'Question ' + (q.i + 1) + ' / 3') + '<h3>' + esc(item.q) + '</h3>' +
-    item.choices.map((c, i) => '<button class="btn plain quiz-choice' + (q.answer === null ? '' : i === item.ok ? ' correct' : i === q.answer ? ' wrong' : '') + '" data-act="quiz-answer" data-v="' + i + '" ' + (q.answer === null ? '' : 'disabled') + '>' + esc(c) + '</button>').join('') +
-    (q.answer !== null ? '<p role="status">' + (q.answer === item.ok ? 'Bonne réponse.' : 'Bonne réponse : ' + esc(item.choices[item.ok])) + '</p><button class="btn" data-act="quiz-next">Suivant</button>' : '');
+  const item = q.questions[q.i], done = q.answer !== null;
+  $('#sheet').innerHTML = sheetHead('Quiz d’entraînement', 'Question ' + (q.i + 1) + ' / ' + n + ' · ' + item.kind) + '<h3>' + esc(item.q) + '</h3>' +
+    item.choices.map((c, i) => '<button class="btn plain quiz-choice' + (!done ? '' : i === item.ok ? ' correct' : i === q.answer ? ' wrong' : '') + '" data-act="quiz-answer" data-v="' + i + '" ' + (done ? 'disabled' : '') + '>' + esc(c) + '</button>').join('') +
+    (done ? '<p role="status">' + (q.answer === item.ok ? 'Bonne réponse.' : 'Bonne réponse : ' + esc(item.choices[item.ok])) + (item.from ? '<br><small class="note">' + esc(item.from) + '</small>' : '') + '</p><button class="btn" data-act="quiz-next">' + (q.i + 1 < n ? 'Suivant' : 'Résultat') + '</button>' : '');
+}
+function renderEntrainement() {
+  const el = $('#entrainement'); if (!el) return;
+  const due = dueSurahs().length, qz = state.ip.quiz || { asked: 0, right: 0 };
+  const quizSub = qz.asked ? qz.asked + ' question' + (qz.asked > 1 ? 's' : '') + ' · ' + Math.round(qz.right * 100 / qz.asked) + ' % de bonnes réponses' : 'Histoires, sourates et tajwid';
+  el.innerHTML = '<div class="list">' + [
+    menuRow('quiz', ICO.check, 'Quiz d’entraînement', quizSub, 'data-act'),
+    menuRow('memo', ICO.heart, 'Par cœur', due ? due + ' sourate' + (due > 1 ? 's' : '') + ' à réviser' : 'Apprentissage et révisions'),
+    menuRow('recite', ICO.mic, 'Récite et vérifie', 'Écouter ta récitation'),
+    menuRow('echo', ICO.repeat, 'Écoute et répète', 'Verset par verset'),
+    menuRow('tajwid', ICO.book, 'Règles de tajwid', 'Les règles de lecture')].join('') + '</div>';
 }
 function openTell(id) {
   const s = storyById(id); if (!s) return;
@@ -377,7 +416,7 @@ function renderIslam() {
   const s=dailyStory() || storyById(dayRec(todayKey()).story);
   if(!state.islam){$('#islam').innerHTML='<p class="empty">Contenu indisponible</p>';return;}
   const sentence=s ? (s.text.match(/^.*?[.!?…](?:\s|$)/)?.[0] || s.text).trim() : '';
-  $('#islam').innerHTML=(s ? `<button class="card story-preview" data-act="story-open" data-id="${esc(s.id)}"><small class="eyebrow">L’histoire du jour</small><strong>${esc(s.title)}</strong><span class="excerpt">${esc(sentence)}</span><span class="more">Lire ›</span></button>` : '<div class="card">Programme terminé</div>') + '<div class="list">'+[menuRow('stories-list',ICO.book,'Toutes les histoires','Retrouve les histoires lues','data-act'),menuRow('hadith-open',ICO.book,'Hadith du jour','Les 40 de Nawawi','data-act'),menuRow('quiz',ICO.check,'Quiz','Questions de mémoire','data-act'),menuRow('sens-list',ICO.heart,'Le sens des sourates','Comprendre et raconter','data-act')].join('')+'</div>';
+  $('#islam').innerHTML=(s ? `<button class="card story-preview" data-act="story-open" data-id="${esc(s.id)}"><small class="eyebrow">L’histoire du jour</small><strong>${esc(s.title)}</strong><span class="excerpt">${esc(sentence)}</span><span class="more">Lire ›</span></button>` : '<div class="card">Programme terminé</div>') + '<div class="list">'+[menuRow('stories-list',ICO.book,'Toutes les histoires','Retrouve les histoires lues','data-act'),menuRow('hadith-open',ICO.book,'Hadith du jour','Les 40 de Nawawi','data-act'),menuRow('sens-list',ICO.heart,'Le sens des sourates','Comprendre et raconter','data-act')].join('')+'</div>';
 }
 function openStories() { openSheet(sheetHead('Toutes les histoires')+'<div class="list">'+stories().map(s=>`<button class="srow" data-act="story-open" data-id="${esc(s.id)}"><span class="t"><b>${esc(s.title)}</b><small>${esc(s.who)}</small></span>${state.ip.read[s.id]?'✓':''}</button>`).join('')+'</div>',true); }
 function openHadith() {
@@ -389,12 +428,13 @@ function burst(rect) { if (matchMedia('(prefers-reduced-motion: reduce)').matche
 function islamAction(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.dataset.id, act = b.dataset.act;
-  if (act === 'quiz-answer' && state.quiz && state.quiz.i < 3 && state.quiz.answer === null) {
-    state.quiz.answer = Number(b.dataset.v);
-    if (state.quiz.answer === state.quiz.questions[state.quiz.i].ok) state.quiz.right++;
+  if (act === 'quiz-answer' && state.quiz && state.quiz.i < state.quiz.questions.length && state.quiz.answer === null) {
+    state.quiz.answer = Number(b.dataset.v); const item = state.quiz.questions[state.quiz.i], ok = state.quiz.answer === item.ok;
+    if (ok) state.quiz.right++;
+    state.ip.quiz.last = state.ip.quiz.last || {}; state.ip.quiz.last[item.id] = ok ? 1 : 0; write('islam/progress', state.ip);
     renderQuiz();
   }
-  if (act === 'quiz-next' && state.quiz && state.quiz.i < 3 && state.quiz.answer !== null) { state.quiz.i++; state.quiz.answer = null; renderQuiz(); }
+  if (act === 'quiz-next' && state.quiz && state.quiz.i < state.quiz.questions.length && state.quiz.answer !== null) { state.quiz.i++; state.quiz.answer = null; renderQuiz(); }
   if (act === 'point') { b.nextElementSibling.hidden = false; b.setAttribute('aria-expanded', 'true'); }
   if (act === 'reveal') $$('.tell-point', $('#sheet')).forEach(p => { $('p', p).hidden = false; $('button', p).setAttribute('aria-expanded', 'true'); });
   if (act === 'told' && storyById(id)) {
@@ -560,7 +600,7 @@ function showTab(tab) {
 $$('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $('#btnSettings').addEventListener('click', openSettings);
 const menuRow = (act, icon, title, sub, attr='data-open') => `<button class="srow menu-row" ${attr}="${act}"><span class="menu-icon">${icon}</span><span class="t"><b>${title}</b><small>${sub}</small></span><span class="menu-chevron">›</span></button>`;
-$('#coranMenu').innerHTML = [menuRow('sourates',ICO.book,'Les sourates','Les 114 sourates'),menuRow('memo',ICO.heart,'Par cœur','Apprentissage et révisions'),menuRow('recite',ICO.mic,'Récite et vérifie','Écouter ta récitation'),menuRow('echo',ICO.repeat,'Écoute et répète','Verset par verset'),menuRow('tajwid',ICO.book,'Règles de tajwid','Les règles de lecture')].join('');
+$('#coranMenu').innerHTML = [menuRow('sourates',ICO.book,'Les sourates','Les 114 sourates')].join('');
 function openPanel(type) {
   if (!state.q) { toast('Chargement en cours'); return; }
   $('#reader').hidden=type!=='reader'; $('#train').hidden=!['memo','recite','echo','tajwid'].includes(type); $('#surahDirectory').hidden=type!=='sourates';
@@ -575,6 +615,7 @@ function closePanel() { stopFullRecording(false); stopAudio(); state.readStart=n
 $('#resumeRead').addEventListener('click',()=>{state.page=state.progress.cursor;state.pageTouched=true;openPanel('reader');});
 $('#panelClose').addEventListener('click',closePanel);
 $('#coranMenu').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openPanel(b.dataset.open);});
+$('#entrainement').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-act]');if(!b)return;if(b.dataset.open)openPanel(b.dataset.open);else if(b.dataset.act==='quiz')openQuiz();});
 $('#surahDirectory').addEventListener('click',e=>{const b=e.target.closest('[data-surah]');if(!b)return; const ay=state.ayahsBySurah[Number(b.dataset.surah)]?.[0];if(ay){state.page=ay[2];state.pageTouched=true;openPanel('reader');}});
 $('#steps').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -737,7 +778,7 @@ function renderSettings() {
     <div class="field"><label>Taille du texte arabe</label><input id="arabicSize" type="range" min="0.9" max="1.4" step="0.1" value="${Number(s.fs)||1}"></div>
     <div class="field"><label>Objectif</label><input type="text" id="goalLabel" value="${esc(s.goalLabel || '')}" placeholder="Ramadan 2027" maxlength="40"></div>
     <div class="field"><label>Date de l'objectif</label><input type="date" id="goalDate" value="${esc(s.goalDate || '')}"></div>
-    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, Al-Husary via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-1812-7ec948</p><p class="note">Récitant : Mahmoud Khalil Al-Husary (murattal), pour Al-Fatiha, Al-Mulk et le Juz ʻAmma. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
+    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, Al-Husary via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-1831-bd507a</p><p class="note">Récitant : Mahmoud Khalil Al-Husary (murattal), pour Al-Fatiha, Al-Mulk et le Juz ʻAmma. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
     <p class="note">${state.dbState === 'none' ? 'Rien n\'est enregistré hors de claude.ai.' : state.dbState === 'ready' ? 'Données enregistrées dans la page.' : 'Connexion aux données…'}</p>`;
 }
 
