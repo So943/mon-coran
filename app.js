@@ -23,6 +23,12 @@ const ICO = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   book: '<svg viewBox="0 0 24 24"><path d="M2 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/></svg>',
+  ask: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4.1M12 17.4v.1"/></svg>',
+  wave: '<svg viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7.5v9M21 10v4"/></svg>',
+  talk: '<svg viewBox="0 0 24 24"><path d="M21 14a2.5 2.5 0 0 1-2.5 2.5H8L3 21V5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5z"/><path d="M7.5 8h9M7.5 11.8h5.5"/></svg>',
+  shelf: '<svg viewBox="0 0 24 24"><path d="M4 4v16M8.5 4v16M13 4v16M16.5 5l4 14.6"/></svg>',
+  quote: '<svg viewBox="0 0 24 24"><path d="M10 6.5H4.5v6H10zM10 12.5c0 3-1.5 4.6-4.5 5.2M19.5 6.5H14v6h5.5zM19.5 12.5c0 3-1.5 4.6-4.5 5.2"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M8.6 14.2A6.2 6.2 0 1 1 15.4 14.2c-.6.6-.9 1.2-.9 2v1.3h-5v-1.3c0-.8-.3-1.4-.9-2z"/></svg>',
   left: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
 };
@@ -397,13 +403,16 @@ function renderEntrainement() {
   const el = $('#entrainement'); if (!el) return;
   const due = dueSurahs().length, qz = state.ip.quiz || { asked: 0, right: 0 };
   const quizSub = qz.asked ? qz.asked + ' question' + (qz.asked > 1 ? 's' : '') + ' · ' + Math.round(qz.right * 100 / qz.asked) + ' % de bonnes réponses' : 'Histoires, sourates et tajwid';
-  el.innerHTML = '<div class="list">' + [
-    menuRow('voix', ICO.mic, 'Atelier voix', 'Réciter avec ta voix, t’enregistrer, progresser', 'data-act'),
-    menuRow('quiz', ICO.check, 'Quiz d’entraînement', quizSub, 'data-act'),
-    menuRow('memo', ICO.heart, 'Par cœur', due ? due + ' sourate' + (due > 1 ? 's' : '') + ' à réviser' : 'Apprentissage et révisions'),
-    menuRow('recite', ICO.mic, 'Récite et vérifie', 'Écouter ta récitation'),
-    menuRow('echo', ICO.repeat, 'Écoute et répète', 'Verset par verset'),
-    menuRow('tajwid', ICO.book, 'Règles de tajwid', 'Les règles de lecture')].join('') + '</div>';
+  const course = voiceCourse();
+  const group = (title, rows) => '<h2 class="group-title">' + title + '</h2><div class="list">' + rows.join('') + '</div>';
+  el.innerHTML = '<button class="card story-preview" data-act="voix"><small class="eyebrow">Atelier voix · semaine ' + voiceWeek() + '</small><strong>' + esc(course.nom) + '</strong><span class="excerpt">' + esc(course.objectif ? 'Objectif : ' + course.objectif[0].toLowerCase() + course.objectif.slice(1) : 'Réciter avec ta voix, t’enregistrer, progresser') + '</span><span class="more">M’entraîner ›</span></button>' +
+    group('Réciter', [
+      menuRow('echo', ICO.repeat, 'Écoute et répète', 'Verset par verset'),
+      menuRow('recite', ICO.mic, 'Récite et vérifie', 'Ta récitation comparée au texte')]) +
+    group('Apprendre', [
+      menuRow('memo', ICO.heart, 'Par cœur', due ? '<span class="due">' + due + ' sourate' + (due > 1 ? 's' : '') + ' à réviser</span>' : 'Apprentissage et révisions'),
+      menuRow('tajwid', ICO.wave, 'Règles de tajwid', 'Les règles de lecture'),
+      menuRow('quiz', ICO.ask, 'Quiz d’entraînement', quizSub, 'data-act')]);
 }
 function openTell(id) {
   storyView = null;
@@ -420,7 +429,7 @@ function renderIslam() {
   const s=dailyStory() || storyById(dayRec(todayKey()).story);
   if(!state.islam){$('#islam').innerHTML='<p class="empty">Contenu indisponible</p>';return;}
   const sentence=s ? (s.text.match(/^.*?[.!?…](?:\s|$)/)?.[0] || s.text).trim() : '';
-  $('#islam').innerHTML=(s ? `<button class="card story-preview" data-act="story-open" data-id="${esc(s.id)}"><small class="eyebrow">L’histoire du jour</small><strong>${esc(s.title)}</strong><span class="excerpt">${esc(sentence)}</span><span class="more">Lire ›</span></button>` : '<div class="card">Programme terminé</div>') + '<div class="list">'+[menuRow('raconteur',ICO.book,'Raconteur','La frise de l’islam, histoire par histoire, à raconter aux tiens','data-act'),menuRow('stories-list',ICO.book,'Toutes les histoires','Retrouve les histoires lues','data-act'),menuRow('hadith-open',ICO.book,'Hadith du jour','Les 40 de Nawawi','data-act'),menuRow('sens-list',ICO.heart,'Le sens des sourates','Comprendre et raconter','data-act')].join('')+'</div>';
+  $('#islam').innerHTML=(s ? `<button class="card story-preview" data-act="story-open" data-id="${esc(s.id)}"><small class="eyebrow">L’histoire du jour</small><strong>${esc(s.title)}</strong><span class="excerpt">${esc(sentence)}</span><span class="more">Lire ›</span></button>` : '<div class="card">Programme terminé</div>') + '<div class="list">'+[menuRow('raconteur',ICO.talk,'Raconteur','La frise de l’islam, à raconter aux tiens','data-act'),menuRow('stories-list',ICO.shelf,'Toutes les histoires','Retrouve les histoires lues','data-act'),menuRow('hadith-open',ICO.quote,'Hadith du jour','Les 40 de Nawawi','data-act'),menuRow('sens-list',ICO.bulb,'Le sens des sourates','Comprendre et raconter','data-act')].join('')+'</div>';
 }
 function openStories() { openSheet(sheetHead('Toutes les histoires')+'<div class="list">'+stories().map(s=>`<button class="srow" data-act="story-open" data-id="${esc(s.id)}"><span class="t"><b>${esc(s.title)}</b><small>${esc(s.who)}</small></span>${state.ip.read[s.id]?'✓':''}</button>`).join('')+'</div>',true); }
 function openHadith() {
@@ -610,7 +619,7 @@ function openPanel(type) {
   const titles={reader:'Lecture',sourates:'Les sourates',memo:'Par cœur',recite:'Récite et vérifie',echo:'Écoute et répète',tajwid:'Règles de tajwid'};
   $('#panelTitle').textContent=titles[type]; $('#panelLayer').hidden=false; document.body.style.overflow='hidden';
   if(type==='reader') { state.readStart=Date.now(); renderRead(); }
-  if(type==='sourates') $('#surahDirectory').innerHTML='<div class="list">'+state.q.surahs.map(x=>menuRow(x.n,ICO.book,esc(x.tr),esc(x.fr),'data-surah')).join('')+'</div>';
+  if(type==='sourates') $('#surahDirectory').innerHTML='<div class="list">'+state.q.surahs.map(x=>menuRow(x.n,x.n,esc(x.tr),esc(x.fr),'data-surah')).join('')+'</div>';
   if(['memo','recite','echo','tajwid'].includes(type)) { state.seg=type; renderMemo(); renderTrain(); }
   $('#panelLayer').scrollTop=0;
 }
@@ -818,7 +827,7 @@ function renderSettings() {
     <div class="field"><label>Taille du texte arabe</label><input id="arabicSize" type="range" min="0.9" max="1.4" step="0.1" value="${Number(s.fs)||1}"></div>
     <div class="field"><label>Objectif</label><input type="text" id="goalLabel" value="${esc(s.goalLabel || '')}" placeholder="Ramadan 2027" maxlength="40"></div>
     <div class="field"><label>Date de l'objectif</label><input type="date" id="goalDate" value="${esc(s.goalDate || '')}"></div>
-    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, récitation de Yasser Al-Dosari via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261203-2256-cc9b5e</p><p class="note">Récitant : Yasser Al-Dosari (murattal). Al-Fatiha, Al-Mulk et le Juz ʻAmma sont dans l'appli et s'écoutent hors ligne ; les 75 autres sourates se lisent en ligne, verset par verset, et chaque verset entendu reste en cache. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
+    <div class="field"><button class="btn ghost" data-act="export">Exporter ma progression</button><button class="btn plain" data-act="restore-pick">Restaurer</button><input id="restoreFile" type="file" accept="application/json" hidden><p id="restoreNote"></p></div><p class="note">Sources : texte du Coran du <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a> (tanzil.net, licence CC BY 3.0, texte reproduit sans modification, notice dans data/tanzil-licence.txt), traduction Hamidullah, récitation de Yasser Al-Dosari via everyayah.com, Whisper Coran de Tarteel (Apache 2.0), transformers.js, onnxruntime-web, polices Google Fonts. Récits et traductions écrits par Claude : à relire dans la source avant de les raconter en public.</p><p class="note">Version 20261216-0708-55da00</p><p class="note">Récitant : Yasser Al-Dosari (murattal). Al-Fatiha, Al-Mulk et le Juz ʻAmma sont dans l'appli et s'écoutent hors ligne ; les 75 autres sourates se lisent en ligne, verset par verset, et chaque verset entendu reste en cache. Texte : Tanzil Uthmani, <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>.</p>
     <p class="note">${state.dbState === 'none' ? 'Rien n\'est enregistré hors de claude.ai.' : state.dbState === 'ready' ? 'Données enregistrées dans la page.' : 'Connexion aux données…'}</p>`;
 }
 
