@@ -136,7 +136,7 @@ function vueJour() {
     + hero(k)
     + `<div class="trio"><button data-a="onglet" data-o="sport"><b>${semSport()}<small>/${D.sport.objectif}</small></b><span>séances cette semaine</span></button><button data-a="onglet" data-o="soir"><b>${semSoir()}<small>/${D.soir.objectif}</small></b><span>soirs cette semaine</span></button><button data-a="onglet" data-o="coran"><b>${sus(e)}<small>/${versetsDe(e).length}</small></b><span>versets de l’étape</span></button></div>`
     + (reveil ? `<details><summary>La parole du réveil</summary><p><b style="color:var(--ink)">${esc(D.soir.reveil.ph)}</b><br>${esc(D.soir.reveil.fr)} (Bukhari 6312)</p></details>` : '')
-    + `<button class="btn doux" data-a="partager">Partager mon chemin</button>`;
+    + `<button class="btn doux" data-a="partager">Partager ma route du succès</button>`;
 }
 function vueSport() {
   const al = dursDeSuite() >= 2, c = S.sport.cours, n = semSport();
@@ -260,7 +260,7 @@ function reglages() {
 let tt = null;
 function toast(m) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
 async function copier(txt, ok) { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { window.prompt('Copie ce texte :', txt); } }
-/* Mon chemin : le message qu'elle envoie, fait pour donner envie et dire où ça coince */
+/* La route du succès : le message qu'elle envoie, fait pour donner envie et dire où ça coince */
 function cheminTexte() {
   const l = lundi(), lk = cle(l), dim = new Date().getDay() === 0;
   const debut = S.debut || auj(), sem = Math.max(1, Math.round((l - lundi(new Date(debut + 'T12:00'))) / 6048e5) + 1);
@@ -282,8 +282,8 @@ function cheminTexte() {
   const resteTxt = reste.length > 6 ? reste.length + ' versets' : 'les versets ' + Object.entries(groupe).map(([s, vs]) => (Object.keys(groupe).length > 1 ? sour(+s).nom + ' ' : '') + vs.join(', ')).join(' · ');
   // l'élan de la semaine
   const actif = n + r + susSem;
-  const elan = n >= oS && r >= oR ? 'Semaine pleine. Je ne lâche rien.' : actif ? 'J’avance, une marche après l’autre.' : sem === 1 ? 'Mon chemin commence. Lundi, première marche.' : 'Semaine calme. Lundi, je repars.';
-  const lignes = [`Mon chemin · semaine ${sem}`, elan, ''];
+  const elan = n >= oS && r >= oR ? 'Semaine pleine. Je ne lâche rien.' : actif ? 'J’avance, une marche après l’autre.' : sem === 1 ? 'Ma route commence. Lundi, premier pas.' : 'Semaine calme. Lundi, je repars.';
+  const lignes = [`La route du succès · semaine ${sem}`, elan, ''];
   lignes.push(`💪 Sport : ${n} séance${n > 1 ? 's' : ''} sur ${oS}${n >= oS ? ', objectif tenu' : ''}${kg ? ' · ' + kg.toLocaleString('fr-FR') + ' kg soulevés' : ''}${gMax != null ? ' · genou ' + gMax + '/10' : ''}`);
   lignes.push(`🌙 Soir : ${r} routine${r > 1 ? 's' : ''} sur ${oR}${r >= oR ? ', objectif tenu' : ''}`);
   lignes.push(fini ? '📖 Coran : les 13 sourates apprises' : `📖 Coran : ${nomsEtape(e)}, ${su} verset${su > 1 ? 's' : ''} sur ${tous.length}${susSem ? ' (+' + susSem + ' cette semaine)' : ''}`);
@@ -304,7 +304,7 @@ function cheminTexte() {
 }
 function partager() {
   const txt = cheminTexte();
-  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else copier(txt, 'Ton chemin est copié, colle-le où tu veux.');
+  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else copier(txt, 'Ta route du succès est copiée, colle-la où tu veux.');
 }
 
 /* ---------- actions ---------- */
