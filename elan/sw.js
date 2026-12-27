@@ -1,6 +1,6 @@
 /* Mon élan : coquille hors ligne. L'audio n'est jamais mis en cache. */
-const CACHE = 'mon-elan-v1';
-const COQUILLE = ['./', 'index.html', 'app.js?v=1', 'data.js?v=1', 'coran-data.js?v=1', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
+const CACHE = 'mon-elan-v2';
+const COQUILLE = ['./', 'index.html', 'app.js?v=2', 'data.js?v=2', 'coran-data.js?v=2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

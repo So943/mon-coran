@@ -28,6 +28,7 @@ let F = null; // écran plein en cours
 /* ---------- dates ---------- */
 const cle = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const auj = () => cle(new Date());
+if (!S.debut) { S.debut = auj(); sauver(); }
 const nuit = () => new Date(Date.now() - 5 * 3600e3); // un soir fini à 0h30 compte pour la veille
 const lundi = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 const depart = () => { const [h, m] = S.coucher.split(':').map(Number); return ((h * 60 + m - 45) + 1440) % 1440; };
@@ -135,7 +136,7 @@ function vueJour() {
     + hero(k)
     + `<div class="trio"><button data-a="onglet" data-o="sport"><b>${semSport()}<small>/${D.sport.objectif}</small></b><span>séances cette semaine</span></button><button data-a="onglet" data-o="soir"><b>${semSoir()}<small>/${D.soir.objectif}</small></b><span>soirs cette semaine</span></button><button data-a="onglet" data-o="coran"><b>${sus(e)}<small>/${versetsDe(e).length}</small></b><span>versets de l’étape</span></button></div>`
     + (reveil ? `<details><summary>La parole du réveil</summary><p><b style="color:var(--ink)">${esc(D.soir.reveil.ph)}</b><br>${esc(D.soir.reveil.fr)} (Bukhari 6312)</p></details>` : '')
-    + `<button class="btn doux" data-a="partager">Partager mon bilan</button>`;
+    + `<button class="btn doux" data-a="partager">Partager mon chemin</button>`;
 }
 function vueSport() {
   const al = dursDeSuite() >= 2, c = S.sport.cours, n = semSport();
@@ -259,10 +260,51 @@ function reglages() {
 let tt = null;
 function toast(m) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
 async function copier(txt, ok) { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { window.prompt('Copie ce texte :', txt); } }
+/* Mon chemin : le message qu'elle envoie, fait pour donner envie et dire où ça coince */
+function cheminTexte() {
+  const l = lundi(), lk = cle(l), dim = new Date().getDay() === 0;
+  const debut = S.debut || auj(), sem = Math.max(1, Math.round((l - lundi(new Date(debut + 'T12:00'))) / 6048e5) + 1);
+  const pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
+  // sport
+  const logs = S.sport.log.filter(x => x.d >= lk), n = logs.length, oS = D.sport.objectif;
+  const kg = logs.reduce((a, x) => a + (x.vol || 0), 0);
+  const genoux = logs.filter(x => x.genou != null), gMax = genoux.length ? Math.max(...genoux.map(x => x.genou)) : null;
+  const dures = logs.filter(x => x.feel === 'dur').map(x => D.sport.seances[x.t].nom);
+  // soir
+  const ln = lundi(nuit()), oR = D.soir.objectif, r = semSoir(), arrets = {};
+  for (let i = 0; i < 7; i++) { const k = cle(new Date(ln.getTime() + i * 864e5)), s = S.soir[k]; if (s && !s.fini && k !== soirCle()) { const t = D.soir.etapes[s.i].t; arrets[t] = (arrets[t] || 0) + 1; } }
+  // Coran
+  const fini = toutFini(), e = etapeCour(), tous = versetsDe(e), su = sus(e), reste = tous.filter(k => !S.coran.su[k]);
+  const susSem = Object.values(S.coran.su).filter(v => typeof v === 'string' && v >= lk).length;
+  const depuis = [debut, ...Object.values(S.coran.valide)].filter(Boolean).sort().pop();
+  const jours = Math.round((new Date(auj() + 'T12:00') - new Date(depuis + 'T12:00')) / 864e5);
+  const groupe = {}; reste.forEach(k => { const [s, v] = k.split(':'); (groupe[s] = groupe[s] || []).push(v); });
+  const resteTxt = reste.length > 6 ? reste.length + ' versets' : 'les versets ' + Object.entries(groupe).map(([s, vs]) => (Object.keys(groupe).length > 1 ? sour(+s).nom + ' ' : '') + vs.join(', ')).join(' · ');
+  // l'élan de la semaine
+  const actif = n + r + susSem;
+  const elan = n >= oS && r >= oR ? 'Semaine pleine. Je ne lâche rien.' : actif ? 'J’avance, une marche après l’autre.' : sem === 1 ? 'Mon chemin commence. Lundi, première marche.' : 'Semaine calme. Lundi, je repars.';
+  const lignes = [`Mon chemin · semaine ${sem}`, elan, ''];
+  lignes.push(`💪 Sport : ${n} séance${n > 1 ? 's' : ''} sur ${oS}${n >= oS ? ', objectif tenu' : ''}${kg ? ' · ' + kg.toLocaleString('fr-FR') + ' kg soulevés' : ''}${gMax != null ? ' · genou ' + gMax + '/10' : ''}`);
+  lignes.push(`🌙 Soir : ${r} routine${r > 1 ? 's' : ''} sur ${oR}${r >= oR ? ', objectif tenu' : ''}`);
+  lignes.push(fini ? '📖 Coran : les 13 sourates apprises' : `📖 Coran : ${nomsEtape(e)}, ${su} verset${su > 1 ? 's' : ''} sur ${tous.length}${susSem ? ' (+' + susSem + ' cette semaine)' : ''}`);
+  if (sem > 1) {
+    const totS = S.sport.log.length, totR = Object.values(S.soir).filter(s => s.fini).length, totV = Object.values(S.coran.su).filter(Boolean).length;
+    lignes.push('', `Depuis le début : ${pl(totS, 'séance')}, ${pl(totR, 'soir')}, ${pl(totV, 'verset')} appris.`);
+  }
+  const coince = [];
+  if (dures.length) coince.push(`Séance${dures.length > 1 ? 's' : ''} dure${dures.length > 1 ? 's' : ''} : ${dures.join(', ')}`);
+  if (gMax != null && gMax >= 4) coince.push(`Genou à ${gMax}/10 après une séance de jambes`);
+  Object.entries(arrets).sort((a, b) => b[1] - a[1]).forEach(([t, k]) => coince.push(`Soir arrêté ${k > 1 ? k + ' fois ' : ''}à « ${t} »`));
+  if (!fini && reste.length && jours >= 7) coince.push(`${nomsEtape(e)} : il me reste ${resteTxt} (${jours} jours dessus)`);
+  lignes.push('', 'Là où ça coince :');
+  if (coince.length) coince.forEach(c => lignes.push('· ' + c)); else lignes.push('· Rien cette semaine.');
+  const visee = fini ? 'réviser mes 13 sourates' : reste.length <= 4 ? 'finir ' + nomsEtape(e) : '3 versets de plus';
+  lignes.push('', `${dim ? 'La semaine prochaine' : 'D’ici dimanche'}, je vise : ${oS} séances, ${oR} soirs, ${visee}.`);
+  return lignes.join('\n');
+}
 function partager() {
-  const e = etapeCour(), l = lundi().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-  const txt = `Mon élan, semaine du ${l}\nSport : ${semSport()} séance${semSport() > 1 ? 's' : ''} sur ${D.sport.objectif}\nSoir : ${semSoir()} routine${semSoir() > 1 ? 's' : ''} sur ${D.soir.objectif}\nCoran : étape ${e + 1} (${nomsEtape(e)}), ${sus(e)} versets sus sur ${versetsDe(e).length}`;
-  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else copier(txt, 'Bilan copié, colle-le où tu veux.');
+  const txt = cheminTexte();
+  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else copier(txt, 'Ton chemin est copié, colle-le où tu veux.');
 }
 
 /* ---------- actions ---------- */
@@ -294,7 +336,7 @@ const A = {
   ecouter() { if (joue) return arreterAudio(); jouer([[F.s, F.v + 1]], 3); },
   enchainer() { if (joue) return arreterAudio(); jouer(Array.from({ length: F.v + 1 }, (_, i) => [F.s, i + 1]), 1); },
   cacher() { F.cache = !F.cache; plein(); },
-  su() { const k = F.s + ':' + (F.v + 1); if (S.coran.su[k]) delete S.coran.su[k]; else S.coran.su[k] = true; sauver(); plein(); },
+  su() { const k = F.s + ':' + (F.v + 1); if (S.coran.su[k]) delete S.coran.su[k]; else S.coran.su[k] = auj(); sauver(); plein(); },
   vocal() { const e = etapeCour(); S.coran.vocal[e] = !S.coran.vocal[e]; sauver(); rendre(); },
   valider() { const e = etapeCour(); if (sus(e) < versetsDe(e).length) return; S.coran.valide[e] = auj(); sauver(); rendre(); toast(toutFini() ? 'Les 13 sourates sont apprises.' : 'Étape ' + (e + 1) + ' validée. La suivante t’attend.'); window.scrollTo(0, 0); },
   copier() { copier(JSON.stringify(S), 'Progression copiée.'); },
