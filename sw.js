@@ -1,5 +1,5 @@
 /* La coquille change à chaque version ; les ressources lourdes restent en cache. */
-const COQUILLE = 'mon-coran-20261227-2047-32a714';
+const COQUILLE = 'mon-coran-20261227-2056-e3acf2';
 const LOURD = 'mon-coran-lourd';
 const POLICES = 'mon-coran-polices';
 const FICHIERS = ['./', 'index.html', 'app.js', 'manifest.webmanifest',
@@ -26,6 +26,7 @@ self.addEventListener('fetch', event => {
   let nom = null;
   if (url.origin === base.origin && url.pathname.startsWith(base.pathname)) {
     const chemin = url.pathname.slice(base.pathname.length);
+    if (chemin.startsWith('elan/')) return; // Mon élan a son propre service worker
     nom = /^(data\/audio|model|ort)\//.test(chemin) ? LOURD : COQUILLE;
   } else if (['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) {
     nom = POLICES;
