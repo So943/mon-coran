@@ -20,7 +20,7 @@ const I = {
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 /* ---------- état ---------- */
-const vide = () => ({ v: 1, prenom: '', coucher: '23:00', recitant: 'husary', accueil: false, onglet: 'jour', sport: { log: [], cours: null }, soir: {}, coran: { su: {}, vocal: {}, valide: {} } });
+const vide = () => ({ v: 1, prenom: '', coucher: '23:00', recitant: 'husary', accueil: false, onglet: 'jour', sport: { log: [], cours: null }, soir: {}, coran: { su: {}, vocal: {}, valide: {} }, rappel: { on: true, jour: 0, heure: '18:00' }, partage: '' });
 let S = (() => { try { const s = JSON.parse(localStorage.getItem(CLE)); if (s && s.v === 1) return Object.assign(vide(), s); } catch (e) {} return vide(); })();
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
 let F = null; // écran plein en cours
@@ -128,11 +128,40 @@ function maintenant() {
   return 'coran';
 }
 const entete = (t, p, regl) => `<div class="top"><div><h1>${t}</h1><p>${p}</p></div>${regl ? `<button class="rond" data-a="reglages" aria-label="Réglages">${ico('regl')}</button>` : ''}</div>`;
+/* ---------- rappel du bilan ---------- */
+const JOURS = [['1', 'Lun'], ['2', 'Mar'], ['3', 'Mer'], ['4', 'Jeu'], ['5', 'Ven'], ['6', 'Sam'], ['0', 'Dim']];
+const NOMJ = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const jourBilan = () => { const d = lundi(); d.setDate(d.getDate() + (S.rappel.jour + 6) % 7); return cle(d); };
+const bilanDu = () => S.rappel.on && auj() >= jourBilan() && !(S.partage >= jourBilan());
+const carteBilan = () => bilanDu() ? `<div class="carte bilan"><div class="sur">Bilan de la semaine</div><h3>C’est le jour de ta route du succès</h3><p class="aide">Partage ton bilan avec la personne qui t’accompagne. On regarde ta semaine ensemble.</p><button class="btn" data-a="partager" style="margin-top:14px">Partager ma route du succès</button></div>` : '';
+function icsRappel() {
+  const [h, m] = S.rappel.heure.split(':').map(Number), d = new Date();
+  d.setHours(h, m, 0, 0);
+  let n = (S.rappel.jour - d.getDay() + 7) % 7; if (n === 0 && d <= new Date()) n = 7;
+  d.setDate(d.getDate() + n);
+  const loc = x => x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()) + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00';
+  const utc = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lien = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mon elan//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:route-du-succes-' + Date.now() + '@mon-elan', 'DTSTAMP:' + utc, 'DTSTART:' + loc(d), 'DURATION:PT15M',
+    'RRULE:FREQ=WEEKLY;BYDAY=' + ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][S.rappel.jour],
+    'SUMMARY:La route du succès', 'DESCRIPTION:Ouvre Mon élan et partage ta route du succès.\\n' + lien, 'URL:' + lien,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:La route du succès', 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+function rappelCal() {
+  const url = URL.createObjectURL(new Blob([icsRappel()], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'route-du-succes.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('Ouvre le fichier et ajoute-le à ton calendrier.');
+}
+
 function vueJour() {
   const h = new Date().getHours(), soir = h >= 18 || h < 4, e = etapeCour();
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const k = maintenant(), reveil = h >= 4 && h < 11;
   return entete((soir ? 'Bonsoir' : 'Bonjour') + (S.prenom ? ', ' + esc(S.prenom) : ''), date.charAt(0).toUpperCase() + date.slice(1), true)
+    + carteBilan()
     + hero(k)
     + `<div class="trio"><button data-a="onglet" data-o="sport"><b>${semSport()}<small>/${D.sport.objectif}</small></b><span>séances cette semaine</span></button><button data-a="onglet" data-o="soir"><b>${semSoir()}<small>/${D.soir.objectif}</small></b><span>soirs cette semaine</span></button><button data-a="onglet" data-o="coran"><b>${sus(e)}<small>/${versetsDe(e).length}</small></b><span>versets de l’étape</span></button></div>`
     + (reveil ? `<details><summary>La parole du réveil</summary><p><b style="color:var(--ink)">${esc(D.soir.reveil.ph)}</b><br>${esc(D.soir.reveil.fr)} (Bukhari 6312)</p></details>` : '')
@@ -251,6 +280,8 @@ function feuille(html) { const f = $('#feuille'); if (!html) { f.hidden = true; 
 function reglages() {
   const src = D.sources.map(g => `<p style="padding-bottom:4px"><b style="color:var(--ink)">${esc(g[0])}</b></p><ul>${g[1].map(x => `<li>${esc(x[0])} <a href="${x[2]}" target="_blank" rel="noopener">${esc(x[1])}</a></li>`).join('')}</ul>`).join('');
   return `<h2>Réglages</h2><label class="champ"><span>Ton prénom</span><input data-i="prenom" maxlength="24" value="${esc(S.prenom)}"></label><label class="champ"><span>Heure du coucher</span><input data-i="coucher" type="time" value="${esc(S.coucher)}"></label><div class="champ"><span>Voix du Coran</span>${choix('recitant', [['husary', 'Al-Husary, lent'], ['dosari', 'Al-Dosari']], S.recitant)}</div>`
+    + `<div class="champ"><span>Rappel du bilan, une fois par semaine</span>${choix('rappelOn', [['1', 'Activé'], ['0', 'Coupé']], S.rappel.on ? '1' : '0')}</div>`
+    + (S.rappel.on ? `<div class="champ"><span>Le jour</span>${choix('rappelJour', JOURS, S.rappel.jour, 'sept')}</div><label class="champ"><span>L’heure</span><input data-i="rappelHeure" type="time" value="${esc(S.rappel.heure)}"></label><p class="aide" style="margin:-4px 0 12px">Ce jour-là, l’appli t’affiche ton bilan en haut de l’écran. Pour que ton téléphone sonne aussi, ajoute le rappel à ton calendrier.</p><p><button class="btn doux petit" data-a="rappelCal">Ajouter le rappel à mon calendrier</button></p><details><summary>Si le calendrier ne s’ouvre pas</summary><p>Dans l’appli Calendrier, crée un événement « La route du succès » le ${NOMJ[S.rappel.jour]} à ${esc(S.rappel.heure)}, répétition « Chaque semaine », alerte « Au moment de l’événement ».</p></details>` : '')
     + `<details><summary>Installer sur l’écran d’accueil</summary><p>Sur iPhone, dans Safari : bouton Partager, puis « Sur l’écran d’accueil ». Sur Android, dans Chrome : menu, puis « Ajouter à l’écran d’accueil ». L’appli s’ouvre ensuite comme les autres et garde ta progression.</p></details>`
     + `<details><summary>D’où ça vient</summary>${src}</details>`
     + `<details><summary>Ta santé d’abord</summary><p>Cette appli ne remplace ni un médecin ni un kiné. Une douleur qui revient se montre à quelqu’un.</p><p>Si le moral reste bas plusieurs semaines, parles-en à ton médecin. Ce n’est pas un manque de volonté.</p></details>`
@@ -304,7 +335,8 @@ function cheminTexte() {
 }
 function partager() {
   const txt = cheminTexte();
-  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else copier(txt, 'Ta route du succès est copiée, colle-la où tu veux.');
+  const fait = () => { S.partage = auj(); sauver(); if (!F && $('#feuille').hidden) rendre(); };
+  if (navigator.share) navigator.share({ text: txt }).then(fait).catch(() => {}); else { copier(txt, 'Ta route du succès est copiée, colle-la où tu veux.'); fait(); }
 }
 
 /* ---------- actions ---------- */
@@ -313,6 +345,7 @@ const A = {
   reglages() { feuille(reglages()); },
   fermerFeuille() { feuille(null); },
   partager,
+  rappelCal,
   acc() { if (F.i < 2) { F.i++; plein(); return; } S.accueil = true; sauver(); F = null; plein(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
   fermer() { const r = F && F.r; arreterAudio(); if (r === 'soir') { F = { k: 'soir' }; plein(); return; } F = null; plein(); },
   seance(el) { demarrer(el.dataset.t, el.dataset.m === '1'); },
@@ -323,7 +356,7 @@ const A = {
   serie(el) { const c = S.sport.cours, x = c.ex[c.i], i = +el.dataset.s, e = prescr(c.t, c.n, c.mini)[c.i]; x.ok[i] = !x.ok[i]; sauver(); plein(); const reste = x.ok.some(o => !o) || c.i < c.ex.length - 1; if (x.ok[i] && reste) lancerRepos(e.repos || D.sport.repos); else arreterRepos(); },
   exo(el) { const c = S.sport.cours, d = +el.dataset.d; arreterRepos(); if (d > 0 && c.i === c.ex.length - 1) { if (!c.ex.some(x => x.ok.some(Boolean))) { toast('Valide au moins une série avant de terminer.'); return; } F = { k: 'fin', cardio: null, feel: null, genou: null }; plein(); return; } c.i = Math.max(0, Math.min(c.ex.length - 1, c.i + d)); sauver(); plein(); },
   retourSeance() { F = { k: 'seance' }; plein(); },
-  choix(el) { const n = el.dataset.n, v = el.dataset.v; if (n === 'recitant') { S.recitant = v; sauver(); feuille(reglages()); return; } F[n] = n === 'genou' ? +v : v; plein(); },
+  choix(el) { const n = el.dataset.n, v = el.dataset.v; if (n === 'recitant' || n === 'rappelOn' || n === 'rappelJour') { if (n === 'recitant') S.recitant = v; else if (n === 'rappelOn') S.rappel.on = v === '1'; else S.rappel.jour = +v; sauver(); const f = $('#feuille'), y = f.scrollTop; feuille(reglages()); f.scrollTop = y; return; } F[n] = n === 'genou' ? +v : v; plein(); },
   enregistrer,
   passer() { arreterRepos(); },
   soir() { const k = soirCle(); if (!S.soir[k]) S.soir[k] = { i: 0, fini: false }; sauver(); F = { k: 'soir' }; plein(); },
@@ -348,6 +381,7 @@ document.addEventListener('input', ev => {
   const i = ev.target.dataset.i; if (!i) return;
   if (i === 'prenom') S.prenom = ev.target.value.trim().slice(0, 24);
   if (i === 'coucher' && /^\d\d:\d\d$/.test(ev.target.value)) S.coucher = ev.target.value;
+  if (i === 'rappelHeure' && /^\d\d:\d\d$/.test(ev.target.value)) S.rappel.heure = ev.target.value;
   if (i === 'charge') { const v = parseFloat(String(ev.target.value).replace(',', '.')); if (isFinite(v) && v >= 0) S.sport.cours.ex[S.sport.cours.i].c = v; }
   sauver();
 });

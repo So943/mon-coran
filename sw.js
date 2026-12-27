@@ -1,5 +1,5 @@
 /* La coquille change à chaque version ; les ressources lourdes restent en cache. */
-const COQUILLE = 'mon-coran-20261227-2105-e3acf2';
+const COQUILLE = 'mon-coran-20261227-2110-e3acf2';
 const LOURD = 'mon-coran-lourd';
 const POLICES = 'mon-coran-polices';
 const FICHIERS = ['./', 'index.html', 'app.js', 'manifest.webmanifest',
